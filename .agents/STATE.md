@@ -1,5 +1,33 @@
 # Current state — 28 September 2026
 
+## Phase 2: both CT ingest triggers paused and verified — 29 November 2026
+
+- Read `supabase-diag-2026-11-28.md`; it confirms the exhausted Supabase project
+  needs both independent CT triggers paused, without any database action.
+- Live GitHub API: manually disabled `CT Ingest` (`ingest.yml`) at
+  2026-11-28T23:30:20+08:00. Read-back reports `state:"disabled_manually"`.
+  The most recent scheduled run (46148601724, 13:14:13Z) had already completed
+  with failure; no database or SQL operation was performed.
+- Cloudflare Workers API: updated only the deployed `DISPATCH_ENABLED` plain-text
+  binding for `sgcertwatch-scheduler` to `"false"`, retaining all nine bindings.
+  Fresh live settings read-back reports `dispatch_enabled:"false"`; the same
+  control plane reports an empty schedules array, so the Worker has no active
+  cron trigger. Its protected public `/status` endpoint remains reachable but
+  returns 401 without `STATUS_TOKEN`, as designed. No database or SQL operation
+  was performed.
+- Production dashboard recovery guard enabled 30 November 2026: set the
+  `SGCERTWATCH_STORAGE_RECOVERY=true` production-only Vercel environment value
+  and redeployed `dpl_FnPuhUX14AReWKLur3GHjKLgrJtM` from `main` (READY). Fresh
+  anonymous `GET /api/findings` returns the intentional no-store 503
+  `storage_recovery` response rather than the Supabase 402; no database call,
+  SQL, deletion, or application-code change was performed.
+- Local durable pause safeguards are ready but not committed/deployed: the
+  checked-in Worker default is `DISPATCH_ENABLED=false`, and CT Ingest is
+  fail-closed unless the GitHub repository variable
+  `SGCERTWATCH_INGEST_ENABLED` is explicitly `true`. The live repository
+  variable is set to `false`; 78 scheduler tests and a YAML gate assertion
+  passed. No database operation occurred.
+
 ## Intel workflow re-enabled, dispatch cadence fully verified — 2026-09-28 (later)
 
 - Owner said go on flipping `DISPATCH_ENABLED=true` (see entry below). Real

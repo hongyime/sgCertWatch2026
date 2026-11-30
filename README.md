@@ -138,6 +138,9 @@ WORKBENCH_REVIEW_DATABASE_URL=postgres://postgres:devpassword@127.0.0.1:5432/wor
 CT polling runs on GitHub Actions (`scripts/run-ingest.mjs`), which executes the multi-source
 orchestrator directly against Supabase using repository secrets - no HTTP hop through Vercel.
 Cursors stay in Supabase `ingest_state`, so a delayed or skipped run catches up on the next tick.
+The `CT Ingest` workflow is fail-closed: set the repository variable
+`SGCERTWATCH_INGEST_ENABLED=true` only after a verified database recovery. Leaving it unset or
+`false` allows the workflow trigger to run but skips its database-writing job.
 
 GitHub's fallback schedule targets `:07`, `:22`, `:37`, and `:52` UTC each hour. A September 8 audit found gaps of several hours. The independent Cloudflare dispatcher in `scheduler/` targets the same workflow every 15 minutes, with hourly intelligence. It dispatches and watches only these two scan workflows; scanning never runs on Cloudflare or Vercel. GitHub runner queues can still delay starts. See [GitHub's schedule limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 

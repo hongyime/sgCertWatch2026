@@ -19,6 +19,7 @@ permissions: read-all
 
 jobs:
   ingest:
+    if: ${{ vars.SGCERTWATCH_INGEST_ENABLED == 'true' }}
     name: Poll CT sources
     runs-on: ubuntu-latest
     timeout-minutes: 14
