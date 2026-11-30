@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "sgCertWatch API", "version": "0.1.0" },
+  "paths": {
+    "/api/findings": {
+      "get": {
+        "responses": {
+          "200": { "description": "findings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FindingsResponse" } } } },
+          "405": { "description": "method not allowed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "503": { "description": "storage recovery", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StorageRecovery" } } } }
+        }
+      }
+    },
+    "/api/source-status": {
+      "get": { "responses": { "200": { "description": "source health" }, "503": { "description": "storage recovery", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StorageRecovery" } } } } } }
+    },
+    "/api/reviews": { "post": { "responses": { "401": { "description": "missing/invalid token" } } } },
+    "/api/triage": {
+      "post": {
+        "responses": {
+          "401": { "description": "unauthorized" },
+          "503": { "description": "storage recovery", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StorageRecovery" } } } }
+        }
+      }
+    },
+    "/api/reviewer-session": { "post": { "responses": { "400": { "description": "invalid body" }, "401": { "description": "token invalid" } } } }
+  },
+  "components": {
+    "schemas": {
+      "Error": { "type": "object", "required": ["error"], "properties": { "error": { "type": "string" }, "message": { "type": "string" } }, "additionalProperties": true },
+      "FindingsResponse": {
+        "type": "object",
+        "required": ["storage_configured", "findings"],
+        "properties": {
+          "storage_configured": { "type": "boolean" },
+          "findings": { "type": "array", "items": { "type": "object" } },
+          "page": { "type": "object", "properties": { "has_more": { "type": "boolean" }, "next_cursor": { "type": ["string", "null"] }, "scope": { "type": "string" }, "evaluated_at": { "type": "string" } } }
+        },
+        "additionalProperties": true
+      },
+      "StorageRecovery": {
+        "type": "object",
+        "required": ["error", "maintenance", "message"],
+        "properties": { "error": { "const": "storage_recovery" }, "maintenance": { "const": true }, "message": { "type": "string" } },
+        "additionalProperties": true
+      }
+    }
+  }
+}

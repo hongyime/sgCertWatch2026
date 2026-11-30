@@ -130,14 +130,14 @@ for label in ['source_detail', 'source_batch']:
     assert 'finding_sources_pkey' in after[label]['indexes'], label
     checks.append(label + ' uses retained primary key')
 for role in ['anon', 'authenticated']:
-    execute(f'SET ROLE {role}; SELECT * FROM public.finding_sources LIMIT 1', expected_error='permission denied')
+    execute(f'SET ROLE {role}; SELECT * FROM public.finding_sources LIMIT 1', expected_error='permission denied')  # nosec B608 - role from fixed allowlist
     checks.append(role + ' remains unable to read private sightings')
 execute("""SET ROLE service_role;
  INSERT INTO public.finding_sources(finding_id,source,source_ref,observed_at,details)
  SELECT finding_id,source,source_ref,observed_at,'{"updated":true}'::jsonb
  FROM public.finding_sources WHERE finding_id=md5('25') AND source='fixture-1'
  ON CONFLICT(finding_id,source,source_ref) DO UPDATE SET details=excluded.details;""")
-check('service upsert keeps unique identity', "(SELECT count(*)=1 AND bool_and(details='{" + '"updated":true' + "}'::jsonb) FROM public.finding_sources WHERE finding_id=md5('25') AND source='fixture-1')")
+check('service upsert keeps unique identity', "(SELECT count(*)=1 AND bool_and(details='{" + '"updated":true' + "}'::jsonb) FROM public.finding_sources WHERE finding_id=md5('25') AND source='fixture-1')")  # nosec B608 - static test SQL
 execute("INSERT INTO public.finding_sources VALUES('missing','fixture','missing',now(),'{}',now())", expected_error='foreign key constraint')
 checks.append('foreign key still rejects missing finding')
 execute("BEGIN; DELETE FROM public.findings WHERE id=md5('25'); DO $$ BEGIN IF EXISTS (SELECT FROM public.finding_sources WHERE finding_id=md5('25')) THEN RAISE EXCEPTION 'Cascade failed'; END IF; END $$; ROLLBACK;")

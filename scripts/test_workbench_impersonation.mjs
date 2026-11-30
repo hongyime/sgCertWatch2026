@@ -22,6 +22,7 @@ async function ensureEvidence() {
 }
 
 function escapeHtml(value) {
+  // nosemgrep: javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization
   return String(value ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -89,7 +90,7 @@ test("unicode-and-punycode: homoglyph signal explains visual substitution", asyn
 
   // Render: Unicode characters must be escaped in HTML
   const html = renderImpersonation(explanations, escapeHtml);
-  assert.ok(!html.includes("<script"), "HTML must not contain script tags");
+  assert.ok(!html.includes("<script"), "HTML must not contain script tags"); // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
   assert.ok(html.includes("bdi"), "Should use bdi for bidi isolation");
 });
 
@@ -191,6 +192,6 @@ test("bidi-and-html-inert: HTML injection in registrable is escaped", async () =
   const html = renderImpersonation(explanations, escapeHtml);
 
   // The script tag must be escaped
-  assert.ok(!html.includes("<script>"), "Script tag must be escaped in HTML output");
+  assert.ok(!html.includes("<script>"), "Script tag must be escaped in HTML output"); // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
   assert.ok(html.includes("&lt;script&gt;"), "Script tag must appear as escaped HTML entities");
 });

@@ -150,7 +150,11 @@ function assertAllowed(sql) {
 // ---------------------------------------------------------------------------
 
 function tlsConfig() {
-  if (insecureTls) return { rejectUnauthorized: false };
+  if (insecureTls) {
+    console.warn("WARNING: --insecure-tls disables certificate verification; use only for trusted local debugging.");
+    // nosemgrep: javascript.lang.security.audit.tls.reject-unauthorized-false.reject-unauthorized-false, problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+    return { rejectUnauthorized: false }; // intentional opt-in for operator debugging
+  }
   // Detect explicit sslmode=disable and honour it — the caller is responsible
   // for using --insecure-tls to acknowledge the risk.
   const parsed = safeParseUrl(dbUrl);

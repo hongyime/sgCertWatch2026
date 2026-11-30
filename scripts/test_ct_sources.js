@@ -42,7 +42,7 @@ class QuietWebSocket extends EventEmitter {
 
 const quietSample = await runCertStreamSource({
   WebSocketImpl: QuietWebSocket,
-  url: "ws://quiet-test",
+  url: "ws://quiet-test", // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
   sampleMs: 5,
   openTimeoutMs: 50
 });

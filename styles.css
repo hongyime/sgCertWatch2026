@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --ink: #17212b;
-  --muted: #667381;
+  --muted: #586270;
   --paper: #ffffff;
   --soft: #f4f6f2;
   --line: #dce3e8;
@@ -85,7 +85,7 @@ p {
 }
 
 .eyebrow.dark {
-  color: var(--teal);
+  color: #0a6e70;
 }
 
 h1 {
@@ -922,7 +922,7 @@ button:disabled {
 .badge-live {
   padding: 2px 6px;
   background: #dff5f1;
-  color: #0f8b8d;
+  color: #0a6e70;
   font-weight: 700;
   border-radius: 4px;
 }
@@ -1022,7 +1022,7 @@ button:disabled {
   padding: 20px 24px;
   border-top: 1px solid rgba(128,128,128,.25);
   font-size: 13px;
-  color: #888;
+  color: #586270;
 }
 
 @media (max-width: 760px) {

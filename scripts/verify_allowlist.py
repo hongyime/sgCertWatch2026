@@ -57,16 +57,24 @@ def classify_tier(entry):
     return 3
 
 
+def _safe_http_url(url):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"unsupported scheme: {parsed.scheme}")
+    return url
+
+
 def check_url(url):
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+    safe_url = _safe_http_url(url)
+    req = urllib.request.Request(safe_url, method="HEAD", headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:  # nosec B310 nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected - scheme validated above
             return resp.status < 400
     except urllib.error.HTTPError as e:
         if e.code in (403, 405, 501):
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            req = urllib.request.Request(safe_url, headers={"User-Agent": USER_AGENT})
             try:
-                with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+                with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:  # nosec B310 nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected - scheme validated above
                     return resp.status < 400
             except Exception:
                 return False

@@ -55,7 +55,7 @@ async function getTargetLogs() {
     }
   }
   console.log(`Target operators: ${TARGET_OPERATORS.join(", ")} | states: ${[...TARGET_STATES].join(", ")}`);
-  console.log(`Found ${logs.length} target logs:`, logs.map(l => `${l.operator} ${l.description} [${l.state}]`).join(", "));
+  console.log("Found %d target logs: %s", logs.length, logs.map(l => `${l.operator} ${l.description} [${l.state}]`).join(", ")); // nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring
   return logs;
 }
 

@@ -9,7 +9,18 @@
     "test:reliability": "node scripts/test_run_lock.js && node scripts/test_direct_resilience.js && node scripts/test_intel_runner.js && node scripts/test_notification_outbox.js && node scripts/test_telegram_retirement.js && node scripts/test_soak.js && node --test scheduler/tests/*.test.mjs",
     "test:unit": "node scripts/test_scoring.js && node scripts/test_ct_sources.js && node scripts/test_crtsh_resilience.js && node scripts/test_ingest_resilience.js && node scripts/test_static_resilience.js && node scripts/test_supabase.js && node scripts/test_auth.js && node scripts/test_registrable.js && node scripts/test_homoglyphs.js && node scripts/test_edit_distance.js && node scripts/test_cert_signals.js && node scripts/test_enrichment.js && node scripts/test_notify.js && node scripts/test_digest.js && node scripts/test_triage.js && node scripts/test_e2e.js && node --test scripts/test_refresh.js scripts/test_storage_recovery.js",
     "eval": "node scripts/eval.js",
-    "eval:extended": "node scripts/eval_extended_negatives.mjs"
+    "eval:extended": "node scripts/eval_extended_negatives.mjs",
+    "test": "npm run test:unit && npm run test:intel && npm run test:reliability",
+    "test:snapshot": "node --test scripts/test_regression_snapshot.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=75 --test-coverage-branches=70 --test-coverage-functions=80 scheduler/tests/*.test.mjs scripts/test_pipeline_evidence.mjs scripts/test_pipeline_pipeline.mjs scripts/test_evidence_objects.mjs scripts/test_refresh.js scripts/test_storage_recovery.js",
+    "test:property": "node --test scripts/test_property_*.mjs",
+    "test:contract": "node --test scripts/test_contract_*.mjs",
+    "test:visual": "npx playwright test",
+    "test:perf": "node scripts/test_perf_load.mjs",
+    "test:integration": "node --test scripts/test_testcontainers_pg.mjs",
+    "verify:live": "node scripts/verify_live.mjs",
+    "verify:soak": "node scripts/verify_soak.mjs",
+    "test:mutation": "npx stryker run"
   },
   "engines": {
     "node": ">=20"
@@ -19,6 +30,12 @@
     "ws": "8.21.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@testcontainers/postgresql": "^12.2.2",
+    "ajv": "^8.20.0",
+    "fast-check": "^4.11.0",
     "pg": "8.23.0",
     "playwright": "1.63.0"
   }

@@ -1,0 +1,19 @@
+{
+  "hosts": [
+    { "input": "evil.example.com", "output": "evil[.]example[.]com" },
+    { "input": "", "output": "" },
+    { "input": "a.b.c", "output": "a[.]b[.]c" }
+  ],
+  "urls": [
+    { "input": "https://evil.example.com/login", "output": "hXXps://evil[.]example[.]com/login" },
+    { "input": "http://a.b.c", "output": "hXXp://a[.]b[.]c" },
+    { "input": "HTTPS://X.Y", "output": "hXXps://X[.]Y" },
+    { "input": "", "output": "" }
+  ],
+  "retryTime": [
+    { "headers": { "Retry-After": "120" }, "base": 0, "output": 120000 },
+    { "headers": { "Retry-After": "bad" }, "base": 1767225600000, "output": 1767225660000 },
+    { "headers": { "Retry-After": "-10" }, "base": 1767225600000, "output": 1767225660000 },
+    { "headers": { "Retry-After": "0" }, "base": 1000, "output": 61000 }
+  ]
+}
