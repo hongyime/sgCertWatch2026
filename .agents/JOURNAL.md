@@ -385,3 +385,5 @@ Machine-specific values in this document use privacy placeholders.
 - 2026-11-30: Made collection fail closed pending recovery: set the live GitHub repository variable `SGCERTWATCH_INGEST_ENABLED=false`, changed the local CT workflow to require explicit `true`, and changed the local Worker default to `DISPATCH_ENABLED=false`; scheduler tests (78/78) and the workflow YAML assertion passed. The code changes remain uncommitted and undeployed.
 
 - 2026-11-30: Committed and pushed the fail-closed safeguards as `2d1233b`; Vercel deployed that exact main revision successfully. Remote source, repository variable, workflow-disabled state, and public no-store recovery response were all read back; no database operation occurred.
+
+- 2026-11-30: Added the durable Supabase recovery handoff at `.agents/handoffs/2026-11-30-supabase-recovery.md`; containment is complete, while physical recovery remains blocked on external capacity/access and no data deletion is authorized.

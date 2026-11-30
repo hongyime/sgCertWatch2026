@@ -1,5 +1,13 @@
 # Current state — 28 September 2026
 
+## Current blocked task — Supabase recovery handoff (30 November 2026)
+
+- The collection/dashboard containment and fail-closed safeguards are deployed
+  and verified; the remaining physical recovery is blocked on Supabase capacity
+  and authenticated database access. Resume from
+  `.agents/handoffs/2026-11-30-supabase-recovery.md`. No database recovery SQL
+  or data deletion has been executed.
+
 ## Phase 2: both CT ingest triggers paused and verified — 29 November 2026
 
 - Read `supabase-diag-2026-11-28.md`; it confirms the exhausted Supabase project
