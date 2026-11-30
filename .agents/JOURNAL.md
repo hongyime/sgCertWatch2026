@@ -383,3 +383,5 @@ Machine-specific values in this document use privacy placeholders.
 - 2026-11-30: Enabled Vercel production `SGCERTWATCH_STORAGE_RECOVERY=true` and redeployed the current main revision; live `/api/findings` now returns the intended no-store 503 `storage_recovery` response instead of proxying Supabase's DB-size 402, while CT ingest remains disabled. No database operation or application-code change occurred.
 
 - 2026-11-30: Made collection fail closed pending recovery: set the live GitHub repository variable `SGCERTWATCH_INGEST_ENABLED=false`, changed the local CT workflow to require explicit `true`, and changed the local Worker default to `DISPATCH_ENABLED=false`; scheduler tests (78/78) and the workflow YAML assertion passed. The code changes remain uncommitted and undeployed.
+
+- 2026-11-30: Committed and pushed the fail-closed safeguards as `2d1233b`; Vercel deployed that exact main revision successfully. Remote source, repository variable, workflow-disabled state, and public no-store recovery response were all read back; no database operation occurred.

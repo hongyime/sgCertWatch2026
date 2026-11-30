@@ -27,10 +27,10 @@ subsequently completed and verified without a database operation:
   `dpl_FnPuhUX14AReWKLur3GHjKLgrJtM` is READY, and public
   `/api/findings` returns the designed `503 storage_recovery` response with
   `Cache-Control: private, no-store`, rather than the upstream Supabase 402.
-- Local, uncommitted safeguards now make the checked-in Worker default paused
-  and the CT workflow fail closed until the repository variable is explicitly
-  set to `true`. They must be committed and deployed before treating them as
-  durable remote protection.
+- Safeguards now make the checked-in Worker default paused and the CT workflow
+  fail closed until the repository variable is explicitly set to `true`. They
+  were committed as `2d1233b`, pushed to `main`, and Vercel deployed that exact
+  revision successfully.
 
 ## Root cause: retained CT history has no capacity boundary
 

@@ -21,12 +21,13 @@
   anonymous `GET /api/findings` returns the intentional no-store 503
   `storage_recovery` response rather than the Supabase 402; no database call,
   SQL, deletion, or application-code change was performed.
-- Local durable pause safeguards are ready but not committed/deployed: the
+- Durable pause safeguards were committed and pushed as `2d1233b`: the
   checked-in Worker default is `DISPATCH_ENABLED=false`, and CT Ingest is
   fail-closed unless the GitHub repository variable
   `SGCERTWATCH_INGEST_ENABLED` is explicitly `true`. The live repository
   variable is set to `false`; 78 scheduler tests and a YAML gate assertion
-  passed. No database operation occurred.
+  passed. Vercel deployed that exact commit successfully; no database operation
+  occurred.
 
 ## Intel workflow re-enabled, dispatch cadence fully verified — 2026-09-28 (later)
 
