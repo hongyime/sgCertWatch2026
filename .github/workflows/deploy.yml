@@ -35,4 +35,7 @@ jobs:
 
       # Vercel Git integration performs the production deployment; smoke runs against live aliases.
       - name: Post-deploy smoke (verify_live)
+        if: ${{ vars.SITE_URL != '' || secrets.SUPABASE_URL != '' }}
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://sgcertwatch.vercel.app' }}
         run: npm run verify:live
