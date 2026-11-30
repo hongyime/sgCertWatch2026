@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Install browser for smoke checks
-        run: npx playwright install --with-deps chromium
+        run: npx --no-install playwright install --with-deps chromium
 
       # Vercel Git integration performs the production deployment; smoke runs against live aliases.
       - name: Post-deploy smoke (verify_live)
