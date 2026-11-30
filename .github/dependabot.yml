@@ -13,22 +13,6 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "15:00"
-    cooldown:
-      default-days: 7
     labels:
       - "dependencies"
       - "github-actions"
-
-  # npm: keep runtime + dev deps (psl, ws, pg, playwright) patched.
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "15:00"
-    cooldown:
-      default-days: 7
-    labels:
-      - "dependencies"
-      - "javascript"
-    # Guarded auto-merge already exists for bots; do not auto-major here.

@@ -13,6 +13,14 @@ plan.html
 
 
 
+
+# Generated test reports/artifacts
+/reports/
+/test-results/
+/playwright-report/
+/blob-report/
+/stryker-tmp/
+
 # AI / editor dot directories (managed via sourcerepo)
 .*
 !.github/
@@ -48,10 +56,3 @@ skills/
 skills-lock.json
 docs/
 # End AI / editor dot directories (managed via sourcerepo)
-
-# Generated test reports/artifacts
-/reports/
-/test-results/
-/playwright-report/
-/blob-report/
-/stryker-tmp/
