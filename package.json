@@ -36,7 +36,7 @@
     "@testcontainers/postgresql": "^12.2.2",
     "ajv": "^8.20.0",
     "fast-check": "^4.11.0",
-    "pg": "8.23.0",
+    "pg": "8.23.1",
     "playwright": "1.63.0"
   }
 }
