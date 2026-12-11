@@ -44,13 +44,6 @@ function sourceRowsFor(scored) {
     source_ref: sourceRefFor(finding, entry, source),
     observed_at: finding.observed_at,
     details: {
-      domains: finding.domains,
-      registrable: finding.registrable,
-      severity: finding.severity,
-      score: finding.score,
-      cert_serial: finding.cert_serial || null,
-      entry_types: finding.entry_types || [],
-      san_count: finding.san_count || finding.domains?.length || 0,
       cert_index: finding.source?.cert_index || null,
       cert_link: finding.source?.cert_link || null,
       fingerprint: finding.source?.fingerprint || null,
@@ -161,13 +154,20 @@ export async function runIngest({ store = storage, scan = runSources, score = sc
       console.error(`skipped ${scored.length - scorable.length} matches without a resolvable registrable domain`);
     }
 
-    const findings = uniqueFindings(scorable.map((item) => item.finding));
+    const persistMin = Number(data?.scoring?.thresholds?.persist_min);
+    const floor = Number.isFinite(persistMin) && persistMin > 0 ? persistMin : 0;
+    const persistable = floor ? scorable.filter(({ finding }) => finding.score >= floor) : scorable;
+    if (persistable.length < scorable.length) {
+      console.error(`skipped ${scorable.length - persistable.length} findings below persist_min ${floor}`);
+    }
+
+    const findings = uniqueFindings(persistable.map((item) => item.finding));
     lease.assertOwned();
     console.log(JSON.stringify({ stage: "persisting", findings: findings.length }));
     stage = "findings";
     const persistedFindings = await upsertFindings(findings, { assertOwned: lease.assertOwned });
     lease.assertOwned();
-    const sourceRows = sourceRowsFor(scorable);
+    const sourceRows = sourceRowsFor(persistable);
     stage = "sightings";
     const persistedSources = await upsertFindingSources(sourceRows, { assertOwned: lease.assertOwned });
     lease.assertOwned();
@@ -201,6 +201,7 @@ export async function runIngest({ store = storage, scan = runSources, score = sc
       matched: findings.length,
       persisted: persistedFindings.length,
       persisted_source_sightings: persistedSources.length,
+      below_persist_floor: scorable.length - persistable.length,
       sources: sourceSummaries,
       errors: sourceSummaries.flatMap((run) => run.errors.map((error) => ({
         source: run.source,

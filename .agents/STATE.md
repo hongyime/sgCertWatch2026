@@ -8,6 +8,31 @@
   `.agents/handoffs/2026-11-30-supabase-recovery.md`. No database recovery SQL
   or data deletion has been executed.
 
+## Free-tier storage work implemented — 2026-12-11
+
+- Owner approved the audit recommendations except the packed-object/R2
+  offload (see JOURNAL 2026-12-11). Implemented directly (no subagents):
+  `persist_min` enforced in `run-ingest`; finding-duplicated fields removed
+  from `finding_sources.details`; sighting upserts insert-only
+  (`ignore-duplicates`); feed/intel selects trimmed; public findings
+  responses carry `s-maxage=30`; `ingest.yml` gained a quota preflight job
+  that skips the run on Supabase 402. Scheduler unchanged — it already
+  suspends dispatch on heartbeat failure.
+- Added `supabase/retention.sql` (guarded batched deletes, CALL commented
+  out). Not executed: production DB is restricted until the ~14 Dec
+  window. Deferred to that window, at owner direction: relation/index
+  measurement (`pg_stat_user_indexes`) before any index drop, R2 backup
+  dump, retention execution + `space-recovery.sql`, dead-table cleanup,
+  cadence decision from measured steady-state growth.
+- Verification: `npm test` unit+intel pass; contract 7/7; evidence-ingest
+  cases pass; scheduler 78/78. `test_notification_outbox.js` not run:
+  needs a disposable Postgres (host :5432 is password-gated and the
+  compose port conflicts) — pre-existing environment gate, code untouched.
+- Collection remains paused (`SGCERTWATCH_INGEST_ENABLED=false`, Worker
+  dispatch off, Vercel recovery mode on). Resume only via the recovery
+  runbook in `.agents/handoffs/2026-11-30-supabase-recovery.md`; owner
+  signals continuation on 14 Dec.
+
 ## Phase 2: both CT ingest triggers paused and verified — 29 November 2026
 
 - Read `supabase-diag-2026-11-28.md`; it confirms the exhausted Supabase project

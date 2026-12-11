@@ -54,6 +54,7 @@ export default async function handler(request, response) {
         });
       }
 
+      response.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
       response.status(200).json({
         storage_configured: configured(),
         findings: page,
@@ -74,6 +75,7 @@ export default async function handler(request, response) {
   try {
     const limit = q.limit || 50;
     const findings = await listFindings(limit, { view: q.view });
+    response.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     response.status(200).json({
       storage_configured: configured(),
       findings,

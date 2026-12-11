@@ -32,7 +32,7 @@ console.log("Supabase key scoping tests passed.");
 const { upsertFindings, upsertFindingSources } = await import("../lib/supabase.js");
 const originalFetch = globalThis.fetch;
 try {
-  for (const [save, identityColumn] of [[upsertFindings, "id"], [upsertFindingSources, "finding_id"]]) {
+  for (const [save, identityColumn, prefer] of [[upsertFindings, "id", "resolution=merge-duplicates,return=representation"], [upsertFindingSources, "finding_id", "resolution=ignore-duplicates,return=representation"]]) {
     const inputs = Array.from({ length: 451 }, (_, index) => ({
       [identityColumn]: `batch-${index}`,
       details: { evidence: "complete evidence must still be written" }
@@ -44,7 +44,7 @@ try {
       sizes.push(rows.length);
       written.push(...rows);
       assert.equal(options.headers.apikey, "service-role-key-67890");
-      assert.equal(options.headers.Prefer, "resolution=merge-duplicates,return=representation");
+      assert.equal(options.headers.Prefer, prefer);
       assert.equal(new URL(url).searchParams.get("select"), identityColumn);
       return Response.json(rows.map((row) => ({ [identityColumn]: row[identityColumn] })));
     };
