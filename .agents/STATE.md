@@ -23,7 +23,7 @@
   hang is gone) for the Cloudflare reactivation step.
 - Next action (owner): restore the project in the Supabase dashboard if
   prompted, reset the DB password if unknown, then write the Session
-  pooler URI to `.env.recovery` (gitignored) as `SUPABASE_DB_URL=...`
+  pooler URI to `.env` (gitignored) as `SUPABASE_DB_URL=...`
   and signal done. Then: measure -> backup -> retention ->
   space-recovery -> validate -> reactivate (runbook in
   `.agents/handoffs/2026-11-30-supabase-recovery.md`).
@@ -46,7 +46,7 @@
 - Ready to fire immediately after restore: `scripts/sb-admin.py measure`
   (sizes/indexes/counts/age buckets/dead tuples -> `/tmp/opencode/measure.json`),
   then backup, retention, space-recovery. Note `VACUUM FULL` likely needs a
-  direct psql connection (pooler URL in `.env.recovery`); the API SQL
+  direct psql connection (pooler URL in `.env`); the API SQL
   endpoint may be transactional and reject it — untested while paused.
 
 ## Fresh-project rebuild complete — 2026-12-14 (later)
@@ -54,7 +54,7 @@
 - Owner deleted exhausted project `xznuvxduwkfxljpezufa` (no backup existed;
   Free plan has none — old data intentionally abandoned) and created fresh
   project `dlmdmcpqqmkgtixtzusa` (ap-southeast-2). Credentials live only in
-  gitignored `.env.recovery` (chmod 600), never committed or printed.
+  gitignored `.env` (chmod 600), never committed or printed.
 - Schema applied clean (`schema.sql` + `run-locks.sql` + `workbench-search.sql`
   + `workbench-review.sql`; 16 public tables, DB 11 MB). Dropped
   `findings_scoring_version_idx` + `findings_severity_idx` on the empty DB.
@@ -63,7 +63,7 @@
 - Weekly retention workflow live (`.github/workflows/retention.yml`): installs
   procedure, CALL `retention_cleanup(30, 14, 1000)`, prints DB size, fails
   above 450 MB. Dispatch test run 49296563224 success. GH secret
-  `SUPABASE_DB_URL` set from `.env.recovery`.
+  `SUPABASE_DB_URL` set from `.env`.
 - GitHub secrets rotated to the new project (URL + service role); repo var
   `SGCERTWATCH_INGEST_ENABLED=true`; `ingest.yml` + `intel.yml` active;
   `capture.yml` remains `disabled_manually`.
@@ -85,7 +85,7 @@
   preflight, weekly retention bounded at 30d with a 450 MB failure threshold.
 - OWNER TODO (security): the DB password and secret key were pasted in chat
   on 2026-12-14 — treat both as compromised. Rotate both in the dashboard,
-  write the new values into `.env.recovery` only, then have the agent update
+  write the new values into `.env` only, then have the agent update
   GH secrets / Vercel env / worker vars and redeploy. Until rotated, the
   exposure window remains open.
 - Post-rebuild loose ends closed same day: `ct_logs` seeded with 89 logs from
@@ -93,7 +93,7 @@
   in-memory), retention workflow re-dispatched against live data (success,
   nothing expired yet), `VACUUM FULL` intentionally skipped — fresh DB at
   12 MB has no bloat to reclaim. Owner declined secret rotation 2026-12-14;
-  `.env.recovery` (chmod 600, gitignored, 4 keys) verified as the recorded
+  `.env` (chmod 600, gitignored, 4 keys) verified as the recorded
   credential store.
 
 ## Free-tier storage work implemented — 2026-12-11
