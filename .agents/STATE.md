@@ -49,6 +49,46 @@
   direct psql connection (pooler URL in `.env.recovery`); the API SQL
   endpoint may be transactional and reject it — untested while paused.
 
+## Fresh-project rebuild complete — 2026-12-14 (later)
+
+- Owner deleted exhausted project `xznuvxduwkfxljpezufa` (no backup existed;
+  Free plan has none — old data intentionally abandoned) and created fresh
+  project `dlmdmcpqqmkgtixtzusa` (ap-southeast-2). Credentials live only in
+  gitignored `.env.recovery` (chmod 600), never committed or printed.
+- Schema applied clean (`schema.sql` + `run-locks.sql` + `workbench-search.sql`
+  + `workbench-review.sql`; 16 public tables, DB 11 MB). Dropped
+  `findings_scoring_version_idx` + `findings_severity_idx` on the empty DB.
+  Outbox migration intentionally not applied (retired pipeline);
+  `source_health`/`captures` exist empty from `schema.sql` and stay bounded.
+- Weekly retention workflow live (`.github/workflows/retention.yml`): installs
+  procedure, CALL `retention_cleanup(30, 14, 1000)`, prints DB size, fails
+  above 450 MB. Dispatch test run 49296563224 success. GH secret
+  `SUPABASE_DB_URL` set from `.env.recovery`.
+- GitHub secrets rotated to the new project (URL + service role); repo var
+  `SGCERTWATCH_INGEST_ENABLED=true`; `ingest.yml` + `intel.yml` active;
+  `capture.yml` remains `disabled_manually`.
+- Vercel prod env patched via API v10 (new keys; `SGCERTWATCH_STORAGE_RECOVERY`
+  deleted). Verified live: `/` 200, `/api/findings` 200
+  `storage_configured=true`.
+- Controlled ingest 49296791839 success: 61 findings, 190 sightings,
+  4 source runs, DB 12 MB. Intel run 49297435515 success; heartbeats fresh
+  (ct 13:27Z, intel 13:29Z); `intel_evidence` 0 (no strong matches yet).
+- Cloudflare scheduler deployed `DISPATCH_ENABLED=true`, cron `*/5`,
+  version `0984ed3c-0bc8-45f6-853c-6ecc2fa81857`; `/status` 401
+  unauthenticated as designed. Checked-in `wrangler.jsonc` aligned to deployed
+  state: migrations block removed (wrangler re-apply fails 10074 against the
+  Sept manual API deploy), `DISPATCH_ENABLED=true`, Supabase URL + publishable
+  key as plain vars (publishable by design). Note: `wrangler secret put` via
+  stdin silently fails in wrangler 4.173 — use vars for these two values.
+- Growth guardrails: `persist_min=30` enforced, slim sighting details,
+  insert-only sightings, trimmed selects + `s-maxage=30`, ingest 402
+  preflight, weekly retention bounded at 30d with a 450 MB failure threshold.
+- OWNER TODO (security): the DB password and secret key were pasted in chat
+  on 2026-12-14 — treat both as compromised. Rotate both in the dashboard,
+  write the new values into `.env.recovery` only, then have the agent update
+  GH secrets / Vercel env / worker vars and redeploy. Until rotated, the
+  exposure window remains open.
+
 ## Free-tier storage work implemented — 2026-12-11
 
 - Owner approved the audit recommendations except the packed-object/R2

@@ -9,15 +9,19 @@
   "durable_objects": {
     "bindings": [{ "name": "SCHEDULER", "class_name": "SchedulerCoordinator" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SchedulerCoordinator"] }],
   "observability": {
     "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 }
   },
+  // No migrations block: the DO class was migrated via manual API deploy and
+  // wrangler re-applying v1 fails with error 10074 against existing objects.
+  // Deployed 2026-12-14 from a migrations-free config; keep it migration-free.
   "vars": {
     "GITHUB_OWNER": "hongyime",
     "GITHUB_REPO": "sgCertWatch2026",
     "GITHUB_REF": "main",
-    "DISPATCH_ENABLED": "false"
+    "DISPATCH_ENABLED": "true",
+    "SUPABASE_URL": "https://dlmdmcpqqmkgtixtzusa.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_-ngpCsosa1TBFZtSjUWsSg_WDastvUb"
   }
   // Set GITHUB_TOKEN (fine-grained PAT, this repository only, Actions: read/write)
   // and STATUS_TOKEN (random, at least 32 characters) using wrangler secret put.
@@ -25,7 +29,7 @@
   // Opt in with private ALERT_WEBHOOK_URL (HTTPS) + optional ALERT_WEBHOOK_SECRET bearer.
   // Optional heartbeat: SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY (publishable or anon).
   // CT/intel heartbeat configuration is required for measured soak evidence.
-  // Keep this worker name, binding and migration stable to preserve deduplication.
+  // Keep this worker name and binding stable to preserve deduplication.
   // Validate locally: wrangler deploy --dry-run --config scheduler/wrangler.jsonc
   // Tests: node --test scheduler/tests/*.test.mjs
   // Parent supplies its repo-scoped SCHEDULER_GITHUB_TOKEN as Worker GITHUB_TOKEN.
