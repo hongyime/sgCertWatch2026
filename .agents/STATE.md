@@ -8,6 +8,26 @@
   `.agents/handoffs/2026-11-30-supabase-recovery.md`. No database recovery SQL
   or data deletion has been executed.
 
+## Dec 14 recovery attempt — blocked on database credential (2026-12-14)
+
+- Owner directed executing the deferred recovery sequence. Live state
+  verified first: ingest var=false, `ingest.yml` + `capture.yml`
+  `disabled_manually`; `intel.yml` was still active and has been
+  disabled for the surgery window (re-enable at reactivation).
+- Supabase project `xznuvxduwkfxljpezufa` reports INACTIVE via CLI
+  (auto-paused). No local path to SQL: CLI inspect needs a pooler URL +
+  DB password (IPv6 error on the direct host), the CLI PAT is not
+  extractable from this shell (Secret Service unreachable), Vercel env
+  pull returns masked values, GitHub secrets are unreadable by design.
+- Wrangler deploy verified working (dry-run exit 0; September's esbuild
+  hang is gone) for the Cloudflare reactivation step.
+- Next action (owner): restore the project in the Supabase dashboard if
+  prompted, reset the DB password if unknown, then write the Session
+  pooler URI to `.env.recovery` (gitignored) as `SUPABASE_DB_URL=...`
+  and signal done. Then: measure -> backup -> retention ->
+  space-recovery -> validate -> reactivate (runbook in
+  `.agents/handoffs/2026-11-30-supabase-recovery.md`).
+
 ## Free-tier storage work implemented — 2026-12-11
 
 - Owner approved the audit recommendations except the packed-object/R2
