@@ -96,6 +96,15 @@
   `.env` (chmod 600, gitignored, 4 keys) verified as the recorded
   credential store.
 
+- `ct_logs` staleness fixed permanently same day: `scripts/refresh-ct-logs.mjs`
+  (`fetchDynamicLogList` + batched upsert) now runs weekly inside the retention
+  workflow (setup-node step added; dispatch run 49303215432 success,
+  `refreshed_at` advanced). `capture.yml` triaged and left disabled: paused
+  2026-09-14 with ingest/intel during the Vercel CPU incident; ingest+intel
+  later re-enabled by owner, capture left pending owner decision because its
+  stage-2 consumer (post-capture gating/alerts) is not wired into the live
+  dashboard path and nothing reads `captures` today.
+
 ## Free-tier storage work implemented — 2026-12-11
 
 - Owner approved the audit recommendations except the packed-object/R2

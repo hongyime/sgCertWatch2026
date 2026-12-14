@@ -399,3 +399,5 @@ Machine-specific values in this document use privacy placeholders.
 - 2026-12-14: Seeded `ct_logs` (89 logs from live CertSpotter/Google lists) on the fresh project, re-dispatched retention against live data (success, nothing expired), skipped `VACUUM FULL` (12 MB fresh DB, no bloat). Owner declined rotating the pasted DB password/secret key; `.env.recovery` verified complete (4 keys, chmod 600, gitignored).
 
 - 2026-12-14: Renamed `.env.recovery` to `.env` at owner request (same content, chmod 600, gitignored; STATE guidance updated to the new name, historical entries above keep the old name).
+
+- 2026-12-14: Fixed `ct_logs` staleness permanently — `scripts/refresh-ct-logs.mjs` wired into the weekly retention workflow (dispatch-tested, run 49303215432). Triaged `capture.yml`: disabled 2026-09-14 in the Vercel-CPU collection pause; ingest/intel were later re-enabled by owner but capture was left pending decision because no live code reads `captures` (stage-2 gating/alerts not wired). Left disabled pending owner direction.
