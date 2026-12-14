@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 20
+          cache: npm
+
       - name: Install PostgreSQL client
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
 
@@ -32,6 +37,12 @@ jobs:
 
       - name: Run retention (findings 30d, source runs 14d, batches of 1000)
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "call public.retention_cleanup(30, 14, 1000);"
+
+      - name: Refresh CT log list
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/refresh-ct-logs.mjs
 
       - name: Report database size (fail above 450 MB)
         run: |
