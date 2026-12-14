@@ -105,6 +105,18 @@
   stage-2 consumer (post-capture gating/alerts) is not wired into the live
   dashboard path and nothing reads `captures` today.
 
+- Capture stage-2 enabled same day at owner direction: `capture.yml` flipped
+  active, `captures` added to weekly retention pruning (30d batched, no FK
+  cascade), anon public-read policy on `captures`, latest-per-finding capture
+  summary attached in `/api/findings` (legacy + search), evidence section in
+  finding detail. First dispatches failed twice on a Playwright version skew
+  (installer CLI 1.65/r1255 vs runtime `playwright` 1.63/r1243); fixed by
+  installing `chromium-headless-shell` in the workflow and aligning bare
+  `playwright` to 1.65.1 (single playwright-core). Verified: run 49330235084
+  success, 50 captures (0 cloaking), watch view 48/50 findings carry capture
+  summaries, DB 19 MB at 1,568 findings. Display-only consumer — no scoring
+  or alert changes.
+
 ## Free-tier storage work implemented — 2026-12-11
 
 - Owner approved the audit recommendations except the packed-object/R2
