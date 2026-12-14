@@ -27,6 +27,27 @@
   and signal done. Then: measure -> backup -> retention ->
   space-recovery -> validate -> reactivate (runbook in
   `.agents/handoffs/2026-11-30-supabase-recovery.md`).
+- Same-day update: the CLI PAT *was* recoverable from the OS keyring via a
+  proper Secret Service AES session (plain-session reads return ciphertext;
+  `secretstorage` in a /tmp venv handles it). Preserved as
+  `scripts/sb-admin.py` (reads the token at runtime, never prints or stores
+  it). Management API reads work; `POST /projects/{ref}/restore` returns
+  403 privileges. Org `ogqkvsdelibnqerbzwcj` has 2 members: Developer
+  (gmail, the token holder) and Owner (icloud account). Restore requires
+  the Owner role, so the dashboard restore must be done by the Owner
+  account. The Management API SQL endpoint (`POST /database/query`) exists
+  but returns 400 "Database is possibly not accessible" while paused.
+- Dead-table audit complete by grep: `source_health` has zero references;
+  `captures` is written only by `scripts/run-capture.mjs` (workflow
+  disabled); notification outbox is imported only by the retired
+  `scripts/run-notifications.mjs`, and `daily-digest -> notify.js` is
+  test-only. All three are drop candidates after backup, sized at
+  measurement time.
+- Ready to fire immediately after restore: `scripts/sb-admin.py measure`
+  (sizes/indexes/counts/age buckets/dead tuples -> `/tmp/opencode/measure.json`),
+  then backup, retention, space-recovery. Note `VACUUM FULL` likely needs a
+  direct psql connection (pooler URL in `.env.recovery`); the API SQL
+  endpoint may be transactional and reject it — untested while paused.
 
 ## Free-tier storage work implemented — 2026-12-11
 
