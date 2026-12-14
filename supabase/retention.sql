@@ -23,6 +23,9 @@ where observed_at < now() - interval '30 days';
 select count(*) as source_runs_to_delete
 from public.ct_source_runs
 where checked_at < now() - interval '14 days';
+select count(*) as captures_to_delete
+from public.captures
+where captured_at < now() - interval '30 days';
 select pg_size_pretty(pg_database_size(current_database())) as db_size;
 
 create or replace procedure public.retention_cleanup(findings_days integer, runs_days integer, batch integer default 1000)
@@ -34,6 +37,7 @@ declare
   deleted integer;
   total_findings integer := 0;
   total_runs integer := 0;
+  total_captures integer := 0;
 begin
   if findings_days < 1 or runs_days < 1 or batch < 1 then
     raise exception 'retention_cleanup: days and batch must be positive';
@@ -57,7 +61,16 @@ begin
     commit;
   end loop;
 
-  raise notice 'retention_cleanup: deleted % findings (sightings cascaded), % source runs', total_findings, total_runs;
+  loop
+    delete from public.captures
+    where id in (select id from public.captures where captured_at < findings_cutoff limit batch);
+    get diagnostics deleted = row_count;
+    total_captures := total_captures + deleted;
+    exit when deleted = 0;
+    commit;
+  end loop;
+
+  raise notice 'retention_cleanup: deleted % findings (sightings cascaded), % source runs, % captures', total_findings, total_runs, total_captures;
 end;
 $$;
 

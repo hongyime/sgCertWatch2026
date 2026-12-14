@@ -224,9 +224,13 @@ create index if not exists captures_finding_id_idx on public.captures (finding_i
 create index if not exists captures_captured_at_idx on public.captures (captured_at desc);
 
 alter table public.captures enable row level security;
-revoke all on public.captures from anon, authenticated;
+revoke all on public.captures from authenticated;
+grant select on public.captures to anon;
 grant select, insert on public.captures to service_role;
 grant usage, select on sequence public.captures_id_seq to service_role;
+drop policy if exists captures_public_read on public.captures;
+create policy captures_public_read on public.captures
+  for select to anon using (true);
 
 create table if not exists public.intel_evidence (
   id text primary key,

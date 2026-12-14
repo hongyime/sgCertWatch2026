@@ -1,6 +1,13 @@
-import { configured, listFindings, searchFindings } from "../lib/supabase.js";
+import { configured, listCapturesForFindings, listFindings, searchFindings } from "../lib/supabase.js";
 import { respondIfStorageRecovery } from "../lib/storage-recovery.js";
 import { parseSearchParams, encodeCursor, decodeCursor } from "../lib/findings-query.js";
+
+async function attachCaptures(findings) {
+  const captures = await listCapturesForFindings(findings.map((finding) => finding.id)).catch(() => ({}));
+  for (const finding of findings) {
+    if (captures[finding.id]) finding.capture = captures[finding.id];
+  }
+}
 
 export default async function handler(request, response) {
   if (request.method !== "GET") {
@@ -41,6 +48,7 @@ export default async function handler(request, response) {
       const result = await searchFindings(params, cursorState, evaluatedAt);
       const hasMore = result.findings.length > params.limit;
       const page = result.findings.slice(0, params.limit);
+      await attachCaptures(page);
 
       let nextCursor = null;
       if (hasMore && page.length > 0) {
@@ -75,6 +83,7 @@ export default async function handler(request, response) {
   try {
     const limit = q.limit || 50;
     const findings = await listFindings(limit, { view: q.view });
+    await attachCaptures(findings);
     response.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     response.status(200).json({
       storage_configured: configured(),

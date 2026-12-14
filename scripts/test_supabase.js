@@ -74,3 +74,26 @@ try {
   globalThis.fetch = originalFetch;
 }
 console.log("CT batch persistence tests passed.");
+
+const { listCapturesForFindings } = await import("../lib/supabase.js");
+try {
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.headers.apikey, "anon-key-12345");
+    assert.match(String(url), /rest\/v1\/captures\?/);
+    assert.equal(new URL(url).searchParams.get("finding_id"), "in.(f1,f2)");
+    return Response.json([
+      { finding_id: "f1", captured_at: "2026-12-14T02:00:00Z", http_status: 200, title: "New", server: "nginx", favicon_mmh3: "abc", cloaking_detected: true },
+      { finding_id: "f1", captured_at: "2026-12-13T02:00:00Z", http_status: 200, title: "Old", server: "nginx", favicon_mmh3: "abc", cloaking_detected: false },
+      { finding_id: "f2", captured_at: "2026-12-14T01:00:00Z", http_status: 404, title: null, server: null, favicon_mmh3: null, cloaking_detected: false },
+    ]);
+  };
+  const byFinding = await listCapturesForFindings(["f1", "f2", "bad,id"]);
+  assert.equal(byFinding.f1.title, "New");
+  assert.equal(byFinding.f1.cloaking_detected, true);
+  assert.equal(byFinding.f1.finding_id, undefined);
+  assert.equal(byFinding.f2.http_status, 404);
+  assert.deepEqual(await listCapturesForFindings([]), {});
+  console.log("Capture summary tests passed.");
+} finally {
+  globalThis.fetch = originalFetch;
+}
