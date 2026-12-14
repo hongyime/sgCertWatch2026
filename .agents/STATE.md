@@ -88,6 +88,13 @@
   write the new values into `.env.recovery` only, then have the agent update
   GH secrets / Vercel env / worker vars and redeploy. Until rotated, the
   exposure window remains open.
+- Post-rebuild loose ends closed same day: `ct_logs` seeded with 89 logs from
+  the live CertSpotter/Google lists (display table only; poller fetches
+  in-memory), retention workflow re-dispatched against live data (success,
+  nothing expired yet), `VACUUM FULL` intentionally skipped — fresh DB at
+  12 MB has no bloat to reclaim. Owner declined secret rotation 2026-12-14;
+  `.env.recovery` (chmod 600, gitignored, 4 keys) verified as the recorded
+  credential store.
 
 ## Free-tier storage work implemented — 2026-12-11
 
