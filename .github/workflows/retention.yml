@@ -1,0 +1,43 @@
+name: Retention Cleanup
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: retention-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  retention:
+    name: Prune expired findings and source runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Install retention procedure
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/retention.sql
+
+      - name: Run retention (findings 30d, source runs 14d, batches of 1000)
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "call public.retention_cleanup(30, 14, 1000);"
+
+      - name: Report database size (fail above 450 MB)
+        run: |
+          SIZE=$(psql "$SUPABASE_DB_URL" -tAc "select pg_database_size(current_database())")
+          echo "Database size after retention: $SIZE bytes ($(psql "$SUPABASE_DB_URL" -tAc "select pg_size_pretty(pg_database_size(current_database()))"))"
+          if [ "$SIZE" -gt 471859200 ]; then
+            echo "::error::Database exceeds 450 MB after retention"
+            exit 1
+          fi
