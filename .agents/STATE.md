@@ -4,7 +4,17 @@
 
 - Live pause verified by read-back before code work: repo var
   `SGCERTWATCH_INGEST_ENABLED=false`; `ingest.yml` + `intel.yml`
-  `disabled_manually`. Re-enable + dispatch smoke only after push/deploy verify.
+  `disabled_manually`. Re-enabled after deploy: var=true, both `active`.
+- Shipped: `86d5f13` (plan) + `7ca3532` (static budget fix). Vercel prod
+  Ready; scheduler deployed `6cf75a9b-3059-4121-bc18-986c75805f70` via
+  `scheduler/deploy.sh`, unauthenticated `/status` = 401 as designed.
+- Smoke: ingest run 49445554840 success (97,760 scanned, 691 persisted,
+  health=partial honest; crt.sh co-primary in cooldown to 04:31Z,
+  certstream standby 0 after adaptive sample). Intel run 49446575363
+  success, funnel candidates=500/hosts=1300, matched=0.
+- Static budget halved (tiles 30->15, run 90s->60s): first smoke on new
+  code failed lease deadline scoring 173,888 static entries (same failure
+  on old code 01:46Z pre-pause); halved budget completes in ~6 min.
 - T1/T2: crt.sh co-primary (batch default 3/max 6, limit 25, labels fixed);
   productive-vs-clean health fields (`lib/ct/common.js`, source-health,
   source-status), certstream one adaptive sample extension, intel funnel counts.
