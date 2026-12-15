@@ -22,6 +22,22 @@
   `data/latest.json` (4,374 findings at first export) + 6h `data-sync.yml`
   + dashboard snapshot fallback in `app.js`. Supabase keeps leases/cursors/
   intel/captures/reviews. API still DB-first: cutover NOT switched yet.
+- T3 check 2026-12-15 12:36Z: NOT ready. Zero scheduled data-sync runs
+  ever (06:23Z/12:23Z crons produced none, workflow `active`); manual
+  dispatch `49541522346` queued on GH runners. Local exporter proof PASS:
+  6,663 unsuppressed = DB count exactly @12:44Z. Snapshot in git still
+  4,374 @01:40Z. Cutover waits for manual-run commit + one unattended
+  scheduled cycle (next 18:23Z); T7 follows T3.
+- T3 retry 2026-12-15 15:37Z: triage = GH runner starvation, not code
+  (status page operational; every workflow since ~06:45Z waits hours for
+  a runner — ingest main job, Bandit, Semgrep, intel, capture all queued;
+  scheduled data-sync runs never created, likely dropped under backlog).
+  Exporter/YAML correct (6,663 = DB @15:37Z, exporter tests pass).
+  Workaround applied: local export committed+pushed exactly as
+  data-sync.yml would (manual cycle). Queued dispatch `49541522346` left
+  alone — when it runs it re-exports harmlessly. Cutover STILL waits for
+  one unattended scheduled cycle (next 18:23Z); then T7. Note DB count
+  frozen at 6,663 since ~06:37Z because ingest itself is GH-queued.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
