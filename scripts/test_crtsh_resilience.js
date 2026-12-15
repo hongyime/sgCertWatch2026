@@ -82,8 +82,9 @@ test("records are sorted before local limit, old/undated records excluded and sc
   records.push({ id: 90, name_value: "old.example", entry_timestamp: "2020-01-01" }, { id: 91, name_value: "undated.example" }, null);
   const run = await runCrtShSource(options(async () => json(records)));
   assert.equal(run.ok, true);
-  assert.equal(run.scanned_entries, 23);
-  assert.equal(run.entries.length, 15);
+  // Co-primary budget: both fixture tokens polled, 25-result limit per token (was 1x15).
+  assert.equal(run.scanned_entries, 46);
+  assert.equal(run.entries.length, 40);
   assert.equal(run.entries[0].source_ref, "crtsh:20");
 });
 

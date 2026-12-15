@@ -175,7 +175,7 @@ test("watch view finds older high scores and boosted candidates beyond the first
   assert.equal(response.body.findings[0].id, "boosted");
   assert.equal(response.body.findings[0].priority_score, 78);
   assert.ok(calls.some((call) => call.url.pathname.endsWith("/rpc/intel_findings_for_hosts")));
-  assert.equal(calls.length, 5, "Default uses two requests; watch uses three regardless of candidate count");
+  assert.equal(calls.length, 7, "Default uses three requests (incl. captures); watch uses four regardless of candidate count");
 });
 
 test("thousands of high-score ties use one base query and retain promoted recency ties", async (t) => {

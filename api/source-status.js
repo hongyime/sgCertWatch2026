@@ -37,7 +37,8 @@ function displaySourceForRun(run, now) {
   return {
     source: run.source,
     label: run.label || run.source,
-    ok: Boolean(run.ok) && !stale,
+    // Productive runs (entries scanned despite 429s) count usable; status still shows degraded.
+    ok: (Boolean(run.ok) || Number(run.scanned_entries || 0) > 0) && !stale,
     status,
     scanned_entries: run.scanned_entries || 0,
     matched: run.matched || 0,

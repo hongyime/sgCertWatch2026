@@ -74,7 +74,8 @@ export default async function handler(request, response) {
         },
       });
     } catch (error) {
-      response.status(500).json({ error: "search_query_failed", message: error.message });
+      console.error("findings search failed", error);
+      response.status(500).json({ error: "search_query_failed", message: "Search query failed" });
     }
     return;
   }
@@ -90,6 +91,7 @@ export default async function handler(request, response) {
       findings,
     });
   } catch (error) {
-    response.status(500).json({ error: "findings_query_failed", message: error.message });
+    console.error("findings query failed", error);
+    response.status(500).json({ error: "findings_query_failed", message: "Findings query failed" });
   }
 }

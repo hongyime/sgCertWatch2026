@@ -1,0 +1,57 @@
+name: Auto Seed Improvement
+
+# Fully auto-apply LOW-RISK additive seed candidates only (T5). The miner
+# never removes entries and never touches scoring thresholds. Every gate
+# below must pass before anything is committed; rollback = revert the
+# daily auto-seed commit.
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: auto-seeds
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  mine:
+    name: Mine and apply low-risk seed additions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Dry-run miner (report only)
+        run: node scripts/mine-seed-candidates.mjs
+      - name: Apply capped additive candidates
+        run: node scripts/mine-seed-candidates.mjs --apply
+      - name: Gate - seed data validation
+        run: python scripts/validate_data.py --release
+      - name: Gate - scoring regression
+        run: npm run eval -- --check-regression
+      - name: Gate - unit tests
+        run: npm run test:unit
+      - name: Commit applied seeds
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keywords.json
+          if git diff --cached --quiet; then
+            echo "no seed changes"
+          else
+            git commit -m "data: auto-seed additions $(date -u +%Y-%m-%d) [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

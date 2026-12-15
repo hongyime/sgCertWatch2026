@@ -24,15 +24,17 @@ function harness() {
     setRunState: async (_name, _owner, key, value) => { events.push({ action: key, value: structuredClone(value) }); },
   };
   return { events, store, options: { store, readData: () => ({}),
-    scan: async () => [source("direct_ct", true, [{}]), source("static_ct")],
+    scan: async () => [source("direct_ct", true, [{}]), source("static_ct"), source("crtsh")],
     score: () => ({ id: "example", registrable: "test.example", domains: ["test.example"], score: 75 }),
     enqueue: async () => { events.push({ action: "outbox" }); return { queued: 1 }; } } };
 }
 
 test("idle backups cannot mask unavailable primary sources; legitimate empty polls remain healthy", () => {
-  const backups = [source("certstream", true, [], { state: "standby" }), source("crtsh", true, [], { state: "scheduled" })];
-  assert.equal(summarizePrimaryHealth([source("direct_ct", false), source("static_ct", false), ...backups]).health, "down");
-  assert.equal(summarizePrimaryHealth([source("direct_ct"), source("static_ct"), source("crtsh", false)]).health, "healthy");
+  const backups = [source("certstream", true, [], { state: "standby" })];
+  assert.equal(summarizePrimaryHealth([source("direct_ct", false), source("static_ct", false), source("crtsh", false), ...backups]).health, "down");
+  // crt.sh is co-primary: its failure degrades overall health but cannot mask primaries.
+  assert.equal(summarizePrimaryHealth([source("direct_ct"), source("static_ct"), source("crtsh", false)]).health, "partial");
+  assert.equal(summarizePrimaryHealth([source("direct_ct"), source("static_ct"), source("crtsh")]).health, "healthy");
   assert.equal(summarizePrimaryHealth([source("direct_ct", false, [{}]), source("static_ct", false)]).health, "partial");
   assert.equal(summarizePrimaryHealth([source("direct_ct", false, [], { successful_log_count: 1 })]).ok, true);
 });

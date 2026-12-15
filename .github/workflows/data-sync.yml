@@ -1,0 +1,46 @@
+name: Findings Snapshot Sync
+
+# Git-primary findings snapshot on a 6h cadence (exporter is read-only;
+# leases/cursors stay in Supabase). Direct commit follows heartbeat.yml
+# precedent in this repo: a snapshot cannot break the build.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: data-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Export findings snapshot to git
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 20
+      - name: Export findings snapshot
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: node scripts/export-findings-snapshot.mjs
+      - name: Validate snapshot contract
+        run: |
+          node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync('data/latest.json','utf8')); if(!Array.isArray(s.findings)||s.findings.length===0){console.error('empty snapshot');process.exit(1)} console.log('snapshot findings:', s.findings.length)"
+          test -f data/latest.json
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/latest.json
+          git diff --cached --quiet || git commit -m "data: findings snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

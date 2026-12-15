@@ -46,6 +46,7 @@ jobs:
 
       - name: Report database size (fail above 450 MB)
         run: |
+          psql "$SUPABASE_DB_URL" -tAc "select 'findings rows: ' || count(*) from public.findings" || true
           SIZE=$(psql "$SUPABASE_DB_URL" -tAc "select pg_database_size(current_database())")
           echo "Database size after retention: $SIZE bytes ($(psql "$SUPABASE_DB_URL" -tAc "select pg_size_pretty(pg_database_size(current_database()))"))"
           if [ "$SIZE" -gt 471859200 ]; then

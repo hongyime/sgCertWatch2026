@@ -70,6 +70,8 @@ jobs:
           DIRECT_CT_ENTRIES_PER_LOG: 128
           STATIC_CT_MAX_TILES_PER_LOG: 30
           STATIC_CT_MAX_RUN_MS: 90000
+          CRTSH_BATCH_SIZE: "3"
+          CRTSH_RESULT_LIMIT: "25"
           CT_MIN_INTERVAL_MS: 840000
           SCHEDULER_TRIGGER: ${{ inputs.scheduler || 'github' }}
         run: node scripts/run-ingest.mjs

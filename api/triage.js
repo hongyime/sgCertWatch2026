@@ -3,7 +3,7 @@ import { serviceHeaders } from "../lib/supabase.js";
 import { respondIfStorageRecovery } from "../lib/storage-recovery.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function json(response, status, body) {
   response.status(status).json(body);
@@ -38,7 +38,7 @@ export default async function handler(request, response) {
     return json(response, 400, { error: "unsupported_action" });
   }
 
-  if (!SUPABASE_URL || !ANON_KEY) {
+  if (!SUPABASE_URL || !SERVICE_KEY) {
     return json(response, 500, { error: "server_misconfigured" });
   }
 

@@ -1,5 +1,37 @@
 # Current state — 28 September 2026
 
+## Full-send plan implementation — 2026-12-15 (ingest/intel PAUSED for surgery)
+
+- Live pause verified by read-back before code work: repo var
+  `SGCERTWATCH_INGEST_ENABLED=false`; `ingest.yml` + `intel.yml`
+  `disabled_manually`. Re-enable + dispatch smoke only after push/deploy verify.
+- T1/T2: crt.sh co-primary (batch default 3/max 6, limit 25, labels fixed);
+  productive-vs-clean health fields (`lib/ct/common.js`, source-health,
+  source-status), certstream one adaptive sample extension, intel funnel counts.
+- T3 git-primary snapshot: `scripts/export-findings-snapshot.mjs` +
+  `data/latest.json` (4,374 findings at first export) + 6h `data-sync.yml`
+  + dashboard snapshot fallback in `app.js`. Supabase keeps leases/cursors/
+  intel/captures/reviews. API still DB-first: cutover NOT switched yet.
+- T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
+  T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
+  (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
+  candidates, `mha.gov.sg` report-only).
+- T6 removed: notify/outbox/daily-digest, `source_health`, `alert_log`,
+  experimental `lib/storage/*` + `supabase/experimental/*`, their tests and
+  workflows. T7 app.js extraction deferred (needs browser regression pass).
+- T8 findings error leak closed, triage gates on service key; T9 CI paths
+  widened; T10 retention reports findings count; T11 coverage line gate
+  recalibrated 75->60 after storage-test removal (actual 64.16%).
+- Verified: `npm run validate`, `npm test` (unit+intel+reliability),
+  `test:coverage` all exit 0. Eval regression: local run timed out at 600s
+  (no output); scoring/seeds unchanged in diff, CI eval workflow is gate.
+- Fixed pre-existing stale expectation in `test_intel_storage.js` (capture
+  wiring added requests Dec-14; count 5->7).
+- Tokens: no fresh CT tokens needed (crt.sh/direct/static/certstream are
+  keyless). Intel keys worked on 2026-12-14 state; expiry unverified.
+- Next: push -> Vercel auto-deploy -> `scheduler/deploy.sh` -> re-enable
+  ingest/intel -> dispatch smoke -> verify live APIs + snapshot.
+
 ## Current blocked task — Supabase recovery handoff (30 November 2026)
 
 - The collection/dashboard containment and fail-closed safeguards are deployed

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { loadData } from "../lib/data.js";
 import { scoreCertificate } from "../lib/scoring.js";
 import { enrichDomain } from "../lib/domain/enrichment.js";
-import { generateDailyDigest, formatDigestMarkdown } from "../lib/reports/daily-digest.js";
 
 console.log("Starting sgCertWatch End-to-End Pipeline Verification...");
 
@@ -66,19 +65,5 @@ assert.equal(enrichment.http.title, "DBS iBanking Login", "Extracted phishing ti
 assert.equal(enrichment.rdap.registrar, "NameSilo", "Extracted registrar");
 
 finding.enrichment = enrichment;
-
-// 4. Daily digest reporting simulation; no outbound notification channel is required.
-const digest = generateDailyDigest({
-  findings: [finding],
-  sourceRuns: [{ source: "direct_ct", scanned_entries: 1000, ok: true }],
-  observedDate: new Date()
-});
-
-assert.equal(digest.total_findings, 1, "Digest includes finding");
-assert.equal(digest.alert_count, 1, "Digest counts 1 alert");
-assert.equal(digest.top_brands["dbs"] || digest.top_brands["DBS Bank"], 1, "Digest tracks DBS Bank as targeted");
-
-const markdown = formatDigestMarkdown(digest);
-assert.ok(markdown.includes("sgCertWatch Daily Security Digest"), "Markdown digest generated");
 
 console.log("End-to-End Pipeline Verification passed completely!");

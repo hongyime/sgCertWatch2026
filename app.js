@@ -526,11 +526,24 @@ async function renderFindings(signal) {
     signal.throwIfAborted();
     // A slow response from an earlier filter must not replace the current view.
     if (request !== state.findingsRequest) return false;
-    const findings = Array.isArray(payload.findings) ? payload.findings : [];
+    let findings = Array.isArray(payload.findings) ? payload.findings : [];
+    let feedConfigured = Boolean(payload.storage_configured);
+    if (!feedConfigured || findings.length === 0) {
+      try {
+        const snapshotResponse = await fetch("/data/latest.json", { signal });
+        if (snapshotResponse.ok) {
+          const snapshot = await snapshotResponse.json();
+          if (Array.isArray(snapshot.findings) && snapshot.findings.length > 0) {
+            findings = snapshot.findings.slice(0, 50);
+            feedConfigured = true;
+          }
+        }
+      } catch (_snapshotError) { /* fall through to the API result */ }
+    }
     state.findings = findings;
-    state.feedConfigured = Boolean(payload.storage_configured);
+    state.feedConfigured = feedConfigured;
     state.feedLoading = false;
-    $("feed-health").textContent = payload.storage_configured ? "Live database connected" : "Database not connected";
+    $("feed-health").textContent = feedConfigured ? (payload.storage_configured ? "Live database connected" : "Git snapshot connected") : "Database not connected";
     $("feed-count").textContent = findings.length;
     $("last-feed-check").textContent = new Date().toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" });
 
