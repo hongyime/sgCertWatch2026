@@ -46,6 +46,18 @@
   cycle proved export/validate/commit/push/live; unattended 6h cadence
   still unproven (GH runner starvation) — watch 18:23Z scheduled run.
   Next: T7 app.js extraction to `lib/ui/*` + browser tests.
+- T7 done 2026-12-15 (after T3 flip): `app.js` 1473→1156 lines. Moved
+  verbatim to `lib/ui/format.js` (pure helpers + `INTEL_SOURCES`),
+  `lib/ui/intel-badges.js`, `lib/ui/source-status.js`; static imports,
+  bodies byte-identical vs HEAD. State-coupled glue (review panel,
+  historical search, dataset/table, pollers) stays in `app.js` by design.
+  `scripts/workbench-fixture.mjs` ALLOWLIST gained the 3 module paths
+  (fixture 404s unlisted static imports). Verified: `test:unit` exit 0,
+  workbench views/layout/status browser suites pass. `test:visual`
+  screenshot fails identically at pristine HEAD (expected 731px, got
+  1239px — fixture falls back to real `data/latest.json`) — pre-existing,
+  snapshot NOT regenerated (would rot every 6h sync); fix fixture to
+  return configured findings if visual gate is wanted back.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no

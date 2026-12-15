@@ -40,6 +40,9 @@ const ALLOWLIST = new Set([
   "lib/ui/related-findings.js",
   "lib/ui/impersonation.js",
   "lib/ui/reviewer-session.js",
+  "lib/ui/format.js",
+  "lib/ui/intel-badges.js",
+  "lib/ui/source-status.js",
 ]);
 
 const MIME = {
