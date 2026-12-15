@@ -3,7 +3,8 @@
   "functions": {
     "api/findings.js": {
       "maxDuration": 10,
-      "regions": ["icn1"]
+      "regions": ["icn1"],
+      "includeFiles": "data/latest.json"
     },
     "api/source-status.js": {
       "maxDuration": 10,

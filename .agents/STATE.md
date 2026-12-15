@@ -38,6 +38,14 @@
   alone — when it runs it re-exports harmlessly. Cutover STILL waits for
   one unattended scheduled cycle (next 18:23Z); then T7. Note DB count
   frozen at 6,663 since ~06:37Z because ingest itself is GH-queued.
+- T3 cutover FLIPPED 2026-12-15 (owner-directed override of the unattended-
+  cycle gate): `listFindings` default view reads `data/latest.json` first
+  when `SGCERTWATCH_SNAPSHOT_PRIMARY=true` (set in Vercel prod), intel
+  enrichment still applied live, DB fallback if snapshot unreadable.
+  Watch view + search remain DB. Rollback = env off + redeploy. Manual
+  cycle proved export/validate/commit/push/live; unattended 6h cadence
+  still unproven (GH runner starvation) — watch 18:23Z scheduled run.
+  Next: T7 app.js extraction to `lib/ui/*` + browser tests.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
