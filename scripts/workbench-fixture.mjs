@@ -43,6 +43,10 @@ const ALLOWLIST = new Set([
   "lib/ui/format.js",
   "lib/ui/intel-badges.js",
   "lib/ui/source-status.js",
+  "lib/ui/dataset-table.js",
+  "lib/ui/historical-search.js",
+  "lib/ui/review-panel.js",
+  "lib/ui/feed.js",
 ]);
 
 const MIME = {

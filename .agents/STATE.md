@@ -58,6 +58,25 @@
   1239px — fixture falls back to real `data/latest.json`) — pre-existing,
   snapshot NOT regenerated (would rot every 6h sync); fix fixture to
   return configured findings if visual gate is wanted back.
+- 2026-12-16: previously-skipped T7 follow-ups done, behavior-preserving:
+  deduped `escapeHtml`/helpers in `findings-list.js`/`evidence-timeline.js`
+  (local `sourceLabel` "crt.sh" kept intentionally vs format.js
+  "crt.sh backup"), extracted `dataset-table.js`, `historical-search.js`,
+  `review-panel.js`, `feed.js` from `app.js` (1156->596 lines, bodies
+  verbatim; fixture/intel-ui allowlists gained the 4 paths), and the visual
+  spec now 404s `/data/latest.json` so the empty-feed baseline renders
+  (no snapshot regeneration). Verified: `validate`/`test:unit` exit 0,
+  all 11 workbench browser suites pass (search/review skip 1 DB test each,
+  no env), `test:visual` green twice consecutively. Note:
+  `test_workbench_views` preset waits were presence-only (target finding
+  already visible pre-filter) and raced the refresh — waits now assert the
+  filtered state; suite green 3/3 consecutive runs after the fix.
+- 2026-12-16 a11y gate re-run (headless Chromium was available despite the
+  no-browser plan constraint): Axe found serious color-contrast failures on
+  ledger table headers (--muted 4.41:1 on --surface-strong, AA needs 4.5);
+  fixed by darkening light --muted to #5b6965 (4.89:1; dark mode passed
+  already). Axe green; all 11 workbench browser suites + intel UI green on
+  the final tree. `test:unit` exit 0.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no

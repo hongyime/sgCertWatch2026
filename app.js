@@ -1,7 +1,10 @@
 import { visiblePoller } from "./refresh.js";
-import { unique, tokenList, escapeHtml, safeLink, sourceLabel, searchable, formatTime, signalText } from "./lib/ui/format.js";
+import { escapeHtml, sourceLabel, formatTime, signalText } from "./lib/ui/format.js";
 import { intelEvidence, intelHitCount, priorityScore, renderPriority, intelVerdict, intelProviderUrl, renderIntelEvidence } from "./lib/ui/intel-badges.js";
-import { INTEL_SOURCES, sourceState, sourceDetail, renderIntelSourceStatus, renderMonitorOperations, renderCoverageStrip } from "./lib/ui/source-status.js";
+import { renderCategories, renderTable } from "./lib/ui/dataset-table.js";
+import { runHistoricalSearch, exitHistoricalSearch, cancelPendingHistoricalSearch, scheduleHistoricalSearch } from "./lib/ui/historical-search.js";
+import { createReviewPanel } from "./lib/ui/review-panel.js";
+import { filteredFindings, renderFindingList, renderFindings, renderSourceStatus } from "./lib/ui/feed.js";
 
 const files = {
   watchlist: "/watchlist.json",
@@ -9,8 +12,6 @@ const files = {
   allowlist: "/allowlist.json",
   schemes: "/schemes.json"
 };
-
-const CT_SOURCE_STATUS_URL = "/api/source-status";
 
 const state = {
   data: null,
@@ -34,161 +35,24 @@ let reviewerSession = null;
 
 const $ = (id) => document.getElementById(id);
 
+const { loadReviewPanel, reviewSectionElId } = createReviewPanel(() => reviewerSession?.currentToken());
 
-function currentRows() {
-  const { data } = state;
-  if (!data) return [];
+const feedCtx = {
+  state,
+  $,
+  getToken: () => reviewerSession?.currentToken(),
+  openDetailPanel,
+  closeDetailPanel,
+  pauseFindingsAutomatic: () => findingsPoller.pauseAutomatic(),
+  pauseStatusAutomatic: () => statusPoller.pauseAutomatic(),
+};
 
-  if (state.dataset === "keywords") {
-    return data.keywords.keywords.map((keyword) => ({
-      name: keyword.token,
-      category: keyword.category,
-      affix: keyword.affix ? "used in joined words" : "exact/label match"
-    }));
-  }
-
-  if (state.dataset === "allowlist") {
-    return data.allowlist.entries.map((entry) => ({
-      name: entry.registrable,
-      category: entry.brand,
-      verified: entry.verified ? "verified" : "unverified",
-      source: entry.source || ""
-    }));
-  }
-
-  if (state.dataset === "schemes") {
-    return data.schemes.schemes.map((scheme) => ({
-      name: scheme.display,
-      category: scheme.category,
-      tokens: scheme.tokens,
-      source: scheme.source || ""
-    }));
-  }
-
-  return data.watchlist.brands.map((brand) => ({
-    name: brand.display,
-    category: brand.category,
-    tokens: brand.tokens,
-    tlds: brand.known_tlds,
-    context: brand.context_tokens
-  }));
-}
-
-function filteredRows() {
-  return currentRows().filter((row) => {
-    const categoryMatch = !state.category || row.category === state.category;
-    const queryMatch = !state.query || searchable(row).includes(state.query);
-    return categoryMatch && queryMatch;
-  });
-}
-
-// "category:<id>" and "verdict:<id>" are reserved sentinel query values used
-// by the built-in preset views (lib/ui/saved-views.js PRESET_VIEWS) so that
-// "Government"/"Banks" match real watchlist.json brand category membership
-// and "Provider-reported phishing" matches a real intel verdict, instead of
-// a hardcoded English word that may never appear in any finding's fields.
-const CATEGORY_QUERY_RE = /^category:([a-z0-9_-]+)$/i;
-const VERDICT_QUERY_RE = /^verdict:([a-z0-9_-]+)$/i;
-
-function matchesFindingQuery(finding, query) {
-  if (!query) return true;
-  const categoryMatch = query.match(CATEGORY_QUERY_RE);
-  if (categoryMatch) {
-    const category = categoryMatch[1].toLowerCase();
-    const brands = state.data?.watchlist?.brands || [];
-    const brandIds = new Set(
-      brands.filter((b) => String(b.category).toLowerCase() === category).map((b) => b.id)
-    );
-    return (finding.matched_brands || []).some((b) => brandIds.has(b));
-  }
-  const verdictMatch = query.match(VERDICT_QUERY_RE);
-  if (verdictMatch) {
-    const verdict = verdictMatch[1].toLowerCase();
-    return intelEvidence(finding).some((item) => intelVerdict(item) === verdict);
-  }
-  const searchTarget = `${finding.registrable} ${(finding.domains || []).join(" ")} ${(finding.matched_brands || []).join(" ")} ${(finding.matched_schemes || []).join(" ")}`.toLowerCase();
-  return searchTarget.includes(query);
-}
-
-function filteredFindings() {
-  return (state.findings || []).filter((f) => {
-    const sevMatch = state.findingSeverity === "watch"
-      ? priorityScore(f) >= 70
-      : (!state.findingSeverity || f.severity === state.findingSeverity);
-    return sevMatch && matchesFindingQuery(f, state.findingQuery);
-  }).sort((a, b) => priorityScore(b) - priorityScore(a));
-}
-
-function renderCategories() {
-  const rows = currentRows();
-  const categories = unique(rows.map((row) => row.category));
-  $("category-filter").innerHTML = [
-    '<option value="">All categories</option>',
-    ...categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`)
-  ].join("");
-}
-
-function renderTable() {
-  const rows = filteredRows();
-  const titles = {
-    brands: "Watched Brands",
-    keywords: "Suspicious Keywords",
-    allowlist: "Allowlist",
-    schemes: "Government Schemes"
-  };
-  $("table-title").textContent = titles[state.dataset];
-  $("result-count").textContent = `${rows.length} result${rows.length === 1 ? "" : "s"}`;
-  $("watch-count-summary").textContent = `${rows.length} ${titles[state.dataset].toLowerCase()}`;
-
-  if (state.dataset === "keywords") {
-    $("table-head").innerHTML = "<tr><th>Keyword</th><th>Type</th><th>How it is used</th></tr>";
-    $("table-body").innerHTML = rows.map((row) => `
-      <tr>
-        <td><strong>${escapeHtml(row.name)}</strong></td>
-        <td>${escapeHtml(row.category)}</td>
-        <td>${escapeHtml(row.affix)}</td>
-      </tr>
-    `).join("");
-    return;
-  }
-
-  if (state.dataset === "allowlist") {
-    $("table-head").innerHTML = "<tr><th>Registrable</th><th>Brand</th><th>Status</th><th>Source</th></tr>";
-    $("table-body").innerHTML = rows.map((row) => `
-      <tr>
-        <td>${escapeHtml(row.name)}</td>
-        <td>${escapeHtml(row.category)}</td>
-        <td>${escapeHtml(row.verified)}</td>
-        <td>${row.source ? safeLink(row.source) : ""}</td>
-      </tr>
-    `).join("");
-    return;
-  }
-
-  if (state.dataset === "schemes") {
-    $("table-head").innerHTML = "<tr><th>Scheme</th><th>Category</th><th>Tokens</th><th>Source</th></tr>";
-    $("table-body").innerHTML = rows.map((row) => `
-      <tr>
-        <td>${escapeHtml(row.name)}</td>
-        <td>${escapeHtml(row.category)}</td>
-        <td>${tokenList(row.tokens)}</td>
-        <td>${row.source ? safeLink(row.source) : ""}</td>
-      </tr>
-    `).join("");
-    return;
-  }
-
-  $("table-head").innerHTML = "<tr><th>Brand</th><th>Category</th><th>Tokens</th><th>Known TLDs</th><th>Context</th></tr>";
-  $("table-body").innerHTML = rows.map((row) => `
-    <tr>
-      <td>${escapeHtml(row.name)}</td>
-      <td>${escapeHtml(row.category)}</td>
-      <td>${tokenList(row.tokens)}</td>
-      <td>${tokenList(row.tlds)}</td>
-      <td>${tokenList(row.context)}</td>
-    </tr>
-  `).join("");
-}
+const historicalCtx = {
+  state,
+  $,
+  renderFindingList: () => renderFindingList(feedCtx),
+  refreshFindings: () => findingsPoller.refresh(),
+};
 
 function setDataset(dataset) {
   state.dataset = dataset;
@@ -216,7 +80,9 @@ function setView(view) {
     }
   });
   document.querySelectorAll("[data-view-panel]").forEach((panel) => {
-    panel.classList.toggle("active", panel.dataset.viewPanel === view);
+    const active = panel.dataset.viewPanel === view;
+    panel.classList.toggle("active", active);
+    panel.hidden = !active;
   });
 }
 
@@ -240,220 +106,6 @@ async function renderSummary() {
     $("pending-list").innerHTML = '<li class="watch-card review-card"><div class="watch-card-head"><strong>No parked domains</strong><span class="review-badge ok">clear</span></div><p>Nothing is waiting for manual ownership review.</p></li>';
   }
   $("data-status").textContent = `Watchlist loaded at ${new Date().toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })}`;
-}
-
-async function renderFindingList() {
-  if (state.feedError || (state.feedLoading && !state.findings.length)) return;
-  // Captured so a render started by an older, already-superseded request
-  // (findingsRequest bumped again while this call was paused at an
-  // `await import(...)` below) can detect it lost the race and skip its
-  // own DOM mutation instead of appending a second, stale table/card list
-  // alongside the newer render's output.
-  const renderGen = state.findingsRequest;
-  const findings = filteredFindings();
-  const totalLoaded = state.findings.length;
-  $('feed-status').textContent = !state.feedConfigured ? 'Database not connected'
-    : state.historicalSearch.active
-      ? (findings.length ? `${findings.length} of ${totalLoaded} from stored history match` : 'No matches in stored history')
-      : findings.length ? `${findings.length} of ${totalLoaded} loaded findings match`
-        : state.findingSeverity === 'watch' ? 'No domains at priority 70 or above' : 'No matches in loaded findings';
-
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
-  const container = $('finding-list-container');
-
-  if (isDesktop && container) {
-    $('finding-list').style.display = 'none';
-    const { renderFindingTableBody } = await import('./lib/ui/findings-list.js');
-    if (renderGen !== state.findingsRequest) return;
-    // Remove ALL matching tables (not just the first) immediately before
-    // appending, in the same synchronous block as the guard check above —
-    // never split remove-then-await-then-append, which lets an older and
-    // a newer render's DOM writes interleave into duplicate/leaked tables.
-    container.querySelectorAll('.finding-list-table').forEach((el) => el.remove());
-    const table = document.createElement('table');
-    table.className = 'finding-list-table';
-    table.innerHTML = renderFindingTableBody(findings, state.selectedFindingId, Boolean(reviewerSession?.currentToken()));
-    container.appendChild(table);
-  } else {
-    if (findings.length) {
-      const { renderFindingCard } = await import('./lib/ui/findings-list.js');
-      if (renderGen !== state.findingsRequest) return;
-      if (container) container.querySelectorAll('.finding-list-table').forEach((el) => el.remove());
-      $('finding-list').style.display = '';
-      $('finding-list').innerHTML = findings.map((f, idx) => renderFindingCard(f, idx)).join('');
-    } else {
-      if (container) container.querySelectorAll('.finding-list-table').forEach((el) => el.remove());
-      $('finding-list').style.display = '';
-      $('finding-list').innerHTML = '<li class="watch-card finding-card"><div class="watch-card-head"><strong>No matching findings</strong><span class="review-badge ok">clear</span></div><p>No alerts match current search/filter criteria.</p></li>';
-    }
-  }
-
-  // Refresh or stale-notice for the selected finding
-  if (state.selectedFindingId && isDesktop) {
-    const selected = findings.find((f) => f.id === state.selectedFindingId);
-    if (selected) {
-      openDetailPanel(selected);
-    } else {
-      const panel = $('detail-panel');
-      const inner = $('detail-panel-inner');
-      if (panel && inner) {
-        panel.hidden = false;
-        inner.innerHTML = `<div class="detail-stale-notice">Selected finding is no longer in the current view. <button type="button" id="close-stale-btn">Dismiss</button></div>`;
-        const dismissBtn = inner.querySelector('#close-stale-btn');
-        if (dismissBtn) dismissBtn.onclick = closeDetailPanel;
-      }
-    }
-  }
-}
-
-async function renderFindings(signal) {
-  const request = ++state.findingsRequest;
-  const view = state.findingSeverity === "watch" ? "&view=watch" : "";
-  state.feedLoading = true;
-  state.feedError = false;
-  $("finding-list").setAttribute("aria-busy", "true");
-  $("export-json-btn").disabled = true;
-  $("export-csv-btn").disabled = true;
-  try {
-    const response = await fetch(`/api/findings?limit=50${view}`, { signal });
-    if (response.status === 503) {
-      const recovery = await response.json().catch(() => null);
-      signal.throwIfAborted();
-      if (recovery?.error === "storage_recovery" && recovery.maintenance === true) {
-        findingsPoller.pauseAutomatic();
-        throw Object.assign(new Error("Database recovery in progress"), { maintenance: true });
-      }
-    }
-    if (!response.ok) throw new Error("Feed unavailable");
-    const payload = await response.json();
-    signal.throwIfAborted();
-    // A slow response from an earlier filter must not replace the current view.
-    if (request !== state.findingsRequest) return false;
-    let findings = Array.isArray(payload.findings) ? payload.findings : [];
-    let feedConfigured = Boolean(payload.storage_configured);
-    if (!feedConfigured || findings.length === 0) {
-      try {
-        const snapshotResponse = await fetch("/data/latest.json", { signal });
-        if (snapshotResponse.ok) {
-          const snapshot = await snapshotResponse.json();
-          if (Array.isArray(snapshot.findings) && snapshot.findings.length > 0) {
-            findings = snapshot.findings.slice(0, 50);
-            feedConfigured = true;
-          }
-        }
-      } catch (_snapshotError) { /* fall through to the API result */ }
-    }
-    state.findings = findings;
-    state.feedConfigured = feedConfigured;
-    state.feedLoading = false;
-    $("feed-health").textContent = feedConfigured ? (payload.storage_configured ? "Live database connected" : "Git snapshot connected") : "Database not connected";
-    $("feed-count").textContent = findings.length;
-    $("last-feed-check").textContent = new Date().toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" });
-
-    await renderFindingList();
-    return true;
-  } catch (error) {
-    if (request !== state.findingsRequest || (signal.aborted && signal.reason?.name !== "TimeoutError")) return false;
-    state.findings = [];
-    state.feedLoading = false;
-    state.feedError = true;
-    $("feed-status").textContent = error.message;
-    $("feed-health").textContent = error.maintenance ? "Database recovery in progress" : "Feed check failed";
-    $("feed-count").textContent = "—";
-    $("last-feed-check").textContent = new Date().toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" });
-    $("finding-list").innerHTML = error.maintenance
-      ? '<li class="watch-card finding-card"><div class="watch-card-head"><strong>Stored history is temporarily unavailable</strong><span class="review-badge">recovery</span></div><p>New collection is paused while database recovery is arranged. Automatic refresh is paused on this page. Reload later to check again.</p></li>'
-      : '<li class="watch-card finding-card"><div class="watch-card-head"><strong>Could not load alerts</strong><span class="review-badge">unavailable</span></div><p>The findings API did not respond on this page load. The next automatic refresh will check again.</p></li>';
-    return false;
-  } finally {
-    if (request === state.findingsRequest) {
-      state.feedLoading = false;
-      $("finding-list").setAttribute("aria-busy", "false");
-      $("export-json-btn").disabled = state.feedError;
-      $("export-csv-btn").disabled = state.feedError;
-    }
-  }
-}
-
-async function renderSourceStatus(signal) {
-  try {
-    const response = await fetch(CT_SOURCE_STATUS_URL, { signal });
-    if (response.status === 503) {
-      const recovery = await response.json().catch(() => null);
-      signal.throwIfAborted();
-      if (recovery?.error === "storage_recovery" && recovery.maintenance === true) {
-        statusPoller.pauseAutomatic();
-        throw Object.assign(new Error("Database recovery in progress"), { maintenance: true });
-      }
-    }
-    if (!response.ok) throw new Error("source check failed");
-    const status = await response.json();
-    signal.throwIfAborted();
-
-    const source = status.status && typeof status.status === "object" ? status.status : status;
-    const sources = (source.display_sources || source.sources || []).filter((item) => !Object.hasOwn(INTEL_SOURCES, item.source));
-    renderIntelSourceStatus(source);
-    renderMonitorOperations(source);
-    renderCoverageStrip(source);
-    const okCount = sources.filter((item) => item.ok || item.status === "ok").length;
-    const health = source.health || source.overall;
-    const primaryActive = sources.some((item) => item.source === "direct_ct" && item.ok)
-      || sources.some((item) => item.source === "static_ct" && item.ok);
-
-    $("source-status").dataset.level = health === "down" ? "critical" : source.operations?.freshness || "unknown";
-    if (health === "down" || source.operations?.state === "failed") {
-      $("source-status").textContent = "Scan failed";
-    } else if (health === "stale") {
-      $("source-status").textContent = source.operations?.freshness === "critical" ? "Scan overdue (critical)"
-        : source.operations?.freshness === "warning" ? "Scan overdue (warning)" : "Scan overdue";
-    } else if (source.operations?.state === "running") {
-      $("source-status").textContent = "Scan running";
-    } else if (health === "pending") {
-      $("source-status").textContent = "waiting for scan";
-    } else if (health === "healthy") {
-      $("source-status").textContent = "Monitoring active";
-    } else if (primaryActive) {
-      $("source-status").textContent = "Primary sources active";
-    } else if (health === "partial" || okCount > 0) {
-      $("source-status").textContent = "Partial coverage";
-    } else if (source.errors?.length) {
-      $("source-status").textContent = "Source degraded";
-    } else {
-      $("source-status").textContent = "waiting for scan";
-    }
-
-    $("source-list").innerHTML = sources.length
-      ? sources.map((item) => {
-        const state = sourceState(item);
-        const label = item.label || item.description || sourceLabel(item.source);
-        return `
-        <div class="source-row ${state.className}">
-          <span>${escapeHtml(label)}</span>
-          <strong>${escapeHtml(state.label)}</strong>
-          <small>${escapeHtml(sourceDetail(item))}</small>
-          <small>Last check: ${escapeHtml(formatTime(item.last_checked_at || item.checked_at))}</small>
-          ${item.next_poll_at ? `<small>Next attempt: ${escapeHtml(formatTime(item.next_poll_at))}</small>` : ""}
-          ${item.details?.next_retry_at ? `<small>Paused logs retry after: ${escapeHtml(formatTime(item.details.next_retry_at))}</small>` : ""}
-        </div>
-      `;
-      }).join("")
-      : '<div class="source-row"><span>Waiting for first scan</span><strong>pending</strong><small>No CT scan details reported</small></div>';
-    return true;
-  } catch (error) {
-    if (signal.aborted && signal.reason?.name !== "TimeoutError") return false;
-    renderMonitorOperations({}, true);
-    renderCoverageStrip({}, true);
-    $("source-status").dataset.level = "unknown";
-    $("source-status").textContent = error.maintenance ? "Collection paused · database recovery" : "scan status unknown";
-    $("source-list").innerHTML = error.maintenance
-      ? '<div class="source-row warn"><span>Database recovery</span><strong>paused</strong><small>Source history is temporarily unavailable. Automatic refresh is paused on this page.</small></div>'
-      : '<div class="source-row bad"><span>Status API</span><strong>unavailable</strong><small>Could not load source health</small></div>';
-    $("intel-schedule").textContent = error.maintenance ? "Intel collection paused" : "Intel schedule unavailable";
-    $("intel-source-list").innerHTML = error.maintenance
-      ? '<div class="source-row warn"><span>Database recovery</span><strong>paused</strong><small>New collection is paused. Reload later to check again.</small></div>'
-      : '<div class="source-row bad"><span>Intel status API</span><strong>unavailable</strong><small>Could not load intel source health</small></div>';
-    return false;
-  }
 }
 
 async function buildDialogBodyHtml(finding) {
@@ -567,214 +219,6 @@ function wireCopyButton(finding, btn) {
   };
 }
 
-function reviewSectionElId(findingId) {
-  return `review-content-${String(findingId).replace(/[^a-zA-Z0-9_-]/g, '')}`;
-}
-
-function renderReviewMessage(container, findingId, message) {
-  const target = container.querySelector(`#${reviewSectionElId(findingId)}`);
-  if (target) target.innerHTML = `<p class="muted-text">${escapeHtml(message)}</p>`;
-}
-
-async function loadReviewPanel(finding, container) {
-  const token = reviewerSession?.currentToken();
-  if (!token) return;
-  try {
-    const resp = await fetch(`/api/reviews?finding_id=${encodeURIComponent(finding.id)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!container.isConnected) return;
-    if (resp.status === 401) {
-      renderReviewMessage(container, finding.id, 'Session expired. Sign in again.');
-      return;
-    }
-    if (!resp.ok) {
-      renderReviewMessage(container, finding.id, 'Could not load review state.');
-      return;
-    }
-    const body = await resp.json();
-    if (!container.isConnected) return;
-    renderReviewForm(finding, container, body.review);
-  } catch {
-    if (container.isConnected) renderReviewMessage(container, finding.id, 'Could not load review state.');
-  }
-}
-
-function renderReviewForm(finding, container, review) {
-  const target = container.querySelector(`#${reviewSectionElId(finding.id)}`);
-  if (!target) return;
-  const status = review?.status || 'new';
-  const disposition = review?.disposition || 'unassessed';
-  const note = review?.note || '';
-  const revision = review?.revision ?? 1;
-  target.innerHTML = `
-    <form class="review-form" data-revision="${escapeHtml(revision)}">
-      <label>Status
-        <select name="status" class="triage-select">
-          <option value="new" ${status === 'new' ? 'selected' : ''}>New</option>
-          <option value="investigating" ${status === 'investigating' ? 'selected' : ''}>Investigating</option>
-          <option value="resolved" ${status === 'resolved' ? 'selected' : ''}>Resolved</option>
-        </select>
-      </label>
-      <label>Disposition
-        <select name="disposition" class="triage-select">
-          <option value="unassessed" ${disposition === 'unassessed' ? 'selected' : ''}>Unassessed</option>
-          <option value="false_positive" ${disposition === 'false_positive' ? 'selected' : ''}>False positive</option>
-          <option value="reported_phishing" ${disposition === 'reported_phishing' ? 'selected' : ''}>Reported phishing</option>
-        </select>
-      </label>
-      <label>Note
-        <textarea name="note" maxlength="2000" rows="3" class="triage-input">${escapeHtml(note)}</textarea>
-      </label>
-      <div class="review-actions">
-        <button type="submit" class="btn-primary btn-sm">Save review</button>
-        <span class="review-form-msg" role="status"></span>
-      </div>
-      ${review ? `<p class="muted-text review-meta">Last updated ${escapeHtml(formatTime(review.updated_at))} (revision ${escapeHtml(review.revision)})</p>` : '<p class="muted-text review-meta">No review recorded yet.</p>'}
-    </form>
-  `;
-  const form = target.querySelector('.review-form');
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    void submitReview(finding, container, form);
-  });
-}
-
-async function submitReview(finding, container, form) {
-  const token = reviewerSession?.currentToken();
-  const msgEl = form.querySelector('.review-form-msg');
-  if (!token) {
-    if (msgEl) msgEl.textContent = 'Session expired. Sign in again.';
-    return;
-  }
-  const fd = new FormData(form);
-  const payload = {
-    finding_id: finding.id,
-    status: fd.get('status'),
-    disposition: fd.get('disposition'),
-    note: fd.get('note') || '',
-    revision: Number(form.dataset.revision) || 1,
-    request_uuid: crypto.randomUUID(),
-  };
-  if (msgEl) msgEl.textContent = 'Saving…';
-  try {
-    const resp = await fetch('/api/reviews', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload),
-    });
-    const body = await resp.json().catch(() => ({}));
-    if (resp.status === 409) {
-      if (msgEl) msgEl.textContent = 'Someone else updated this review. Reloaded the latest state — please retry.';
-      void loadReviewPanel(finding, container);
-      return;
-    }
-    if (resp.status === 400 && body.error === 'disposition_required_for_resolved') {
-      if (msgEl) msgEl.textContent = 'Choose a disposition before marking Resolved.';
-      return;
-    }
-    if (resp.status === 401) {
-      if (msgEl) msgEl.textContent = 'Session expired. Sign in again.';
-      return;
-    }
-    if (!resp.ok) {
-      if (msgEl) msgEl.textContent = 'Save failed.';
-      return;
-    }
-    if (msgEl) msgEl.textContent = 'Saved.';
-    form.dataset.revision = String(body.review.revision);
-    const meta = form.querySelector('.review-meta');
-    if (meta) meta.textContent = `Last updated ${formatTime(body.review.updated_at)} (revision ${body.review.revision})`;
-    setTimeout(() => { if (msgEl && msgEl.textContent === 'Saved.') msgEl.textContent = ''; }, 2500);
-  } catch {
-    if (msgEl) msgEl.textContent = 'Save failed (network).';
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Historical search (Task 8) — bounded stored-history search beyond the
-// loaded batch, backed by the already-tested search=1 API in
-// api/findings.js / lib/findings-query.js.
-// ---------------------------------------------------------------------------
-
-function historicalSeverityParams() {
-  if (state.findingSeverity === 'watch') return { priority_min: '70' };
-  if (!state.findingSeverity) return {};
-  return { severity: state.findingSeverity };
-}
-
-function showHistoricalSearchError(message) {
-  const bar = $('historical-search-bar');
-  const label = $('historical-search-label');
-  const moreBtn = $('historical-search-more-btn');
-  if (bar) bar.hidden = false;
-  if (label) label.textContent = message;
-  if (moreBtn) moreBtn.hidden = true;
-}
-
-function updateHistoricalSearchBar() {
-  const bar = $('historical-search-bar');
-  const label = $('historical-search-label');
-  const moreBtn = $('historical-search-more-btn');
-  if (!bar) return;
-  bar.hidden = !state.historicalSearch.active;
-  if (label) label.textContent = `Searching stored history — ${state.findings.length} loaded`;
-  if (moreBtn) moreBtn.hidden = !state.historicalSearch.hasMore;
-}
-
-async function runHistoricalSearch(reset = true) {
-  const q = state.findingQuery;
-  if (q && q.length > 0 && q.length < 3) {
-    showHistoricalSearchError('Type at least 3 characters to search stored history.');
-    return;
-  }
-  const params = new URLSearchParams({ search: '1', limit: '50', ...historicalSeverityParams() });
-  if (q) params.set('q', q);
-  if (!reset && state.historicalSearch.cursor) params.set('cursor', state.historicalSearch.cursor);
-
-  const btn = $('historical-search-btn');
-  const moreBtn = $('historical-search-more-btn');
-  if (btn) btn.disabled = true;
-  if (moreBtn) moreBtn.disabled = true;
-  try {
-    const resp = await fetch(`/api/findings?${params.toString()}`);
-    const body = await resp.json().catch(() => ({}));
-    if (resp.status === 400 && body.error === 'cursor_invalid' && !reset) {
-      // Filters changed since the cursor was issued — restart the search.
-      state.historicalSearch.cursor = null;
-      if (btn) btn.disabled = false;
-      if (moreBtn) moreBtn.disabled = false;
-      return runHistoricalSearch(true);
-    }
-    if (!resp.ok) {
-      showHistoricalSearchError(body.message || 'Historical search failed.');
-      return;
-    }
-    state.historicalSearch.active = true;
-    state.historicalSearch.cursor = body.page?.next_cursor ?? null;
-    state.historicalSearch.hasMore = Boolean(body.page?.has_more);
-    state.findings = reset ? (body.findings || []) : [...state.findings, ...(body.findings || [])];
-    state.feedConfigured = Boolean(body.storage_configured);
-    updateHistoricalSearchBar();
-    await renderFindingList();
-  } catch {
-    showHistoricalSearchError('Historical search failed (network).');
-  } finally {
-    if (btn) btn.disabled = false;
-    if (moreBtn) moreBtn.disabled = false;
-  }
-}
-
-function exitHistoricalSearch() {
-  clearTimeout(historicalSearchDebounce);
-  state.historicalSearch.active = false;
-  state.historicalSearch.cursor = null;
-  state.historicalSearch.hasMore = false;
-  const bar = $('historical-search-bar');
-  if (bar) bar.hidden = true;
-  findingsPoller.refresh();
-}
-
 async function openDetailPanel(finding) {
   const panel = $("detail-panel");
   const inner = $("detail-panel-inner");
@@ -812,7 +256,7 @@ async function openFindingDetails(finding) {
 
 async function exportFindingsJson() {
   const { toJson } = await import('./lib/ui/report.js');
-  const findings = filteredFindings();
+  const findings = filteredFindings(state);
   const scope = `Loaded findings (${findings.length} of ${state.findings.length})`;
   const data = toJson(findings, scope);
   const blob = new Blob([data], { type: 'application/json' });
@@ -828,7 +272,7 @@ async function exportFindingsJson() {
 
 async function exportFindingsCsv() {
   const { toCsv } = await import('./lib/ui/report.js');
-  const findings = filteredFindings();
+  const findings = filteredFindings(state);
   const scope = `Loaded findings (${findings.length} of ${state.findings.length})`;
   const data = toCsv(findings, scope);
   const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' });
@@ -843,9 +287,9 @@ async function exportFindingsCsv() {
 }
 
 function render() {
-  renderCategories();
+  renderCategories(state, $);
   $("category-filter").value = state.category;
-  renderTable();
+  renderTable(state, $);
 }
 
 async function loadData() {
@@ -867,29 +311,27 @@ async function loadData() {
 
 $("search").addEventListener("input", (event) => {
   state.query = event.target.value.trim().toLowerCase();
-  renderTable();
+  renderTable(state, $);
 });
 
 $("category-filter").addEventListener("change", (event) => {
   state.category = event.target.value;
-  renderTable();
+  renderTable(state, $);
 });
 
-let historicalSearchDebounce = null;
 $("finding-search").addEventListener("input", (event) => {
   state.findingQuery = event.target.value.trim().toLowerCase();
   if (state.historicalSearch.active) {
-    clearTimeout(historicalSearchDebounce);
-    historicalSearchDebounce = setTimeout(() => { void runHistoricalSearch(true); }, 300);
+    scheduleHistoricalSearch(historicalCtx);
     return;
   }
-  renderFindingList();
+  renderFindingList(feedCtx);
 });
 
 $("severity-filter").addEventListener("change", (event) => {
   state.findingSeverity = event.target.value;
   if (state.historicalSearch.active) {
-    void runHistoricalSearch(true);
+    void runHistoricalSearch(historicalCtx, true);
     return;
   }
   state.findings = [];
@@ -902,11 +344,11 @@ $("export-json-btn").addEventListener("click", exportFindingsJson);
 $("export-csv-btn").addEventListener("click", exportFindingsCsv);
 
 $('historical-search-btn')?.addEventListener('click', () => {
-  clearTimeout(historicalSearchDebounce);
-  void runHistoricalSearch(true);
+  cancelPendingHistoricalSearch();
+  void runHistoricalSearch(historicalCtx, true);
 });
-$('historical-search-more-btn')?.addEventListener('click', () => { void runHistoricalSearch(false); });
-$('historical-search-exit-btn')?.addEventListener('click', exitHistoricalSearch);
+$('historical-search-more-btn')?.addEventListener('click', () => { void runHistoricalSearch(historicalCtx, false); });
+$('historical-search-exit-btn')?.addEventListener('click', () => exitHistoricalSearch(historicalCtx));
 
 // Handle clicks on both mobile cards (#finding-list) and desktop table buttons (#finding-list-container)
 document.addEventListener("click", (event) => {
@@ -914,7 +356,7 @@ document.addEventListener("click", (event) => {
   const detailBtn = event.target.closest("[data-open-detail]");
   if (detailBtn) {
     const id = detailBtn.dataset.openDetail;
-    const finding = filteredFindings().find((f) => f.id === id);
+    const finding = filteredFindings(state).find((f) => f.id === id);
     if (finding) void openDetailPanel(finding);
     return;
   }
@@ -922,7 +364,7 @@ document.addEventListener("click", (event) => {
   const card = event.target.closest("[data-finding-index]");
   if (!card) return;
   const idx = parseInt(card.dataset.findingIndex, 10);
-  const findings = filteredFindings();
+  const findings = filteredFindings(state);
   if (findings[idx]) openFindingDetails(findings[idx]);
 });
 
@@ -1042,8 +484,8 @@ document.querySelectorAll("[data-dataset]").forEach((element) => {
 });
 
 loadData();
-const findingsPoller = visiblePoller(renderFindings, 120000);
-const statusPoller = visiblePoller(renderSourceStatus, 60000);
+const findingsPoller = visiblePoller((signal) => renderFindings(feedCtx, signal), 120000);
+const statusPoller = visiblePoller((signal) => renderSourceStatus(feedCtx, signal), 60000);
 findingsPoller.refresh();
 statusPoller.refresh();
 
@@ -1087,11 +529,11 @@ function updateReviewerAuthUI() {
   // Re-render the desktop table's Review column and any open detail view
   // now that sign-in state changed. The sign-in dialog is modal and blocks
   // interaction with the page while open, so no refresh is needed mid-sign-in.
-  void renderFindingList();
+  void renderFindingList(feedCtx);
   if (state.selectedFindingId) {
     const panel = $('detail-panel');
     if (panel && !panel.hidden) {
-      const selected = filteredFindings().find((f) => f.id === state.selectedFindingId);
+      const selected = filteredFindings(state).find((f) => f.id === state.selectedFindingId);
       if (selected) openDetailPanel(selected);
     }
   }

@@ -10,6 +10,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { explainImpersonation, renderImpersonation } from "../lib/ui/impersonation.js";
+import { escapeHtml } from "../lib/ui/format.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const EVIDENCE_DIR = resolve(
@@ -19,16 +20,6 @@ const EVIDENCE_DIR = resolve(
 
 async function ensureEvidence() {
   await mkdir(EVIDENCE_DIR, { recursive: true });
-}
-
-function escapeHtml(value) {
-  // nosemgrep: javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
 }
 
 const WATCHLIST_BRANDS = [

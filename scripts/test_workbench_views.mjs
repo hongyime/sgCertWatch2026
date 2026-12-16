@@ -354,9 +354,15 @@ test("preset-views-match-real-brand-categories: Government/Banks/phishing preset
     // Government preset (index 0): only the singpass finding, despite it
     // being below the 70-point Watch threshold that severity:"" must bypass.
     await page.click('[data-view-idx="0"]');
+    // Wait for the FILTERED render, not just singpass presence: singpass is
+    // already visible in the initial unfiltered render, so a presence-only
+    // wait returns against the stale DOM and races the refresh.
     await page.waitForFunction(
-      () => (document.getElementById("finding-list-container")?.textContent || "").includes("singpass-login.test") ||
-            (document.getElementById("finding-list")?.textContent || "").includes("singpass-login.test"),
+      () => {
+        const text = (document.getElementById("finding-list-container")?.textContent || "") +
+                     (document.getElementById("finding-list")?.textContent || "");
+        return text.includes("singpass-login.test") && !text.includes("shopee-deal.test") && !text.includes("dbs-secure.test");
+      },
       null, { timeout: 8_000 }
     );
     let seen = await listedIds();
@@ -370,8 +376,11 @@ test("preset-views-match-real-brand-categories: Government/Banks/phishing preset
     // 50 (below Watch) — proves severity:"" is not silently coerced to "watch".
     await page.click('[data-view-idx="1"]');
     await page.waitForFunction(
-      () => (document.getElementById("finding-list-container")?.textContent || "").includes("dbs-secure.test") ||
-            (document.getElementById("finding-list")?.textContent || "").includes("dbs-secure.test"),
+      () => {
+        const text = (document.getElementById("finding-list-container")?.textContent || "") +
+                     (document.getElementById("finding-list")?.textContent || "");
+        return text.includes("dbs-secure.test") && !text.includes("singpass-login.test") && !text.includes("shopee-deal.test");
+      },
       null, { timeout: 8_000 }
     );
     seen = await listedIds();
@@ -385,8 +394,12 @@ test("preset-views-match-real-brand-categories: Government/Banks/phishing preset
     // (below Watch) — and NOT the finding with non-phishing intel evidence.
     await page.click('[data-view-idx="2"]');
     await page.waitForFunction(
-      () => (document.getElementById("finding-list-container")?.textContent || "").includes("shopee-phish.test") ||
-            (document.getElementById("finding-list")?.textContent || "").includes("shopee-phish.test"),
+      () => {
+        const text = (document.getElementById("finding-list-container")?.textContent || "") +
+                     (document.getElementById("finding-list")?.textContent || "");
+        return text.includes("shopee-phish.test") && !text.includes("shopee-scan.test") &&
+               !text.includes("shopee-deal.test") && !text.includes("singpass-login.test") && !text.includes("dbs-secure.test");
+      },
       null, { timeout: 8_000 }
     );
     seen = await listedIds();

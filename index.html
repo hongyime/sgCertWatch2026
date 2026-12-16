@@ -12,33 +12,35 @@
     <meta property="og:description" content="Singapore scam-domain early warning from Certificate Transparency logs">
     <link rel="stylesheet" href="/styles.css">
   </head>
-  <body>
+  <body class="ledger-app">
     <a href="#main-content" class="skip-link">Skip to main content</a>
-    <header class="topbar">
+    <header class="topbar" aria-label="sgCertWatch workspace header">
       <div class="brand-block">
         <p class="eyebrow">Certificate Transparency</p>
         <h1>sgCertWatch</h1>
         <p class="tagline">Singapore scam-domain early warning</p>
       </div>
-      <nav class="primary-nav" aria-label="Primary">
+      <nav class="primary-nav" aria-label="Workspace views">
         <button type="button" class="active" data-view="alerts">Domains</button>
         <button type="button" data-view="watch">Watchlist</button>
         <button type="button" data-view="review">Ownership checks</button>
         <button type="button" data-view="monitor">Monitor</button>
       </nav>
-      <div class="status" id="data-status">Loading data</div>
-      <div id="reviewer-auth" class="reviewer-auth" aria-label="Analyst sign-in">
-        <button type="button" id="reviewer-signin-btn" class="btn-secondary btn-sm">Sign in to review</button>
-        <div id="reviewer-signed-in" class="reviewer-signed-in" hidden>
-          <span id="reviewer-signed-in-label">Signed in</span>
-          <button type="button" id="reviewer-signout-btn" class="btn-secondary btn-sm">Sign out</button>
+      <div class="header-utilities">
+        <div class="status" id="data-status" role="status" aria-live="polite">Loading data</div>
+        <div id="reviewer-auth" class="reviewer-auth" aria-label="Analyst sign-in">
+          <button type="button" id="reviewer-signin-btn" class="btn-secondary btn-sm">Sign in to review</button>
+          <div id="reviewer-signed-in" class="reviewer-signed-in" hidden>
+            <span id="reviewer-signed-in-label">Signed in</span>
+            <button type="button" id="reviewer-signout-btn" class="btn-secondary btn-sm">Sign out</button>
+          </div>
         </div>
       </div>
     </header>
 
-    <main id="main-content">
+    <main id="main-content" class="ledger-shell">
       <section class="view" data-view-panel="watch">
-        <section class="watch-hero" aria-label="Domains to watch now">
+        <section class="watch-hero ledger-panel" aria-label="Domains to watch now">
           <div class="section-heading">
             <div>
               <p class="eyebrow dark">Watchlist</p>
@@ -70,7 +72,7 @@
           </section>
         </section>
 
-        <section class="config-explorer" aria-label="Watchlist explorer">
+        <section class="config-explorer ledger-panel" aria-label="Watchlist explorer">
           <section class="toolbar" aria-label="Filters">
             <label class="search">
               <span>Search</span>
@@ -106,7 +108,7 @@
       </section>
 
       <section class="view active" data-view-panel="alerts">
-        <section class="feed primary-feed" aria-label="Live findings">
+        <section class="feed primary-feed ledger-panel" aria-label="Live findings">
           <div class="section-heading">
             <div>
               <p class="eyebrow dark">Live alerts</p>
@@ -142,7 +144,7 @@
             <span id="saved-views-msg" class="saved-views-msg" aria-live="polite"></span>
           </div>
 
-          <div id="coverage-strip" class="coverage-strip" aria-label="Collection coverage">
+          <div id="coverage-strip" class="coverage-strip" aria-label="Collection coverage" role="status" aria-live="polite">
             <span id="coverage-collection">—</span>
             <span id="coverage-last-scan">Last CT scan: —</span>
             <span id="coverage-evidence">Evidence: —</span>
@@ -160,7 +162,7 @@
       </section>
 
       <section class="view" data-view-panel="review">
-        <section class="feed review-feed" aria-label="Manual review">
+        <section class="feed review-feed ledger-panel" aria-label="Manual review">
           <div class="section-heading">
             <div>
               <p class="eyebrow dark">Manual review</p>
@@ -203,7 +205,7 @@
       </dialog>
 
       <section class="view" data-view-panel="monitor">
-        <section class="readiness" aria-label="Monitor status">
+        <section class="readiness ledger-panel" aria-label="Monitor status">
           <div class="section-heading">
             <div>
               <p class="eyebrow dark">Monitor</p>
