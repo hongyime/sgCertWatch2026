@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -28,7 +28,7 @@
       </nav>
       <div class="header-utilities">
         <div class="status" id="data-status" role="status" aria-live="polite">Loading data</div>
-        <div id="reviewer-auth" class="reviewer-auth" aria-label="Analyst sign-in">
+        <div id="reviewer-auth" class="reviewer-auth" role="group" aria-label="Analyst sign-in">
           <button type="button" id="reviewer-signin-btn" class="btn-secondary btn-sm">Sign in to review</button>
           <div id="reviewer-signed-in" class="reviewer-signed-in" hidden>
             <span id="reviewer-signed-in-label">Signed in</span>
@@ -84,7 +84,7 @@
                 <option value="">All categories</option>
               </select>
             </label>
-            <div class="mode-tabs" aria-label="Dataset">
+            <div class="mode-tabs" role="group" aria-label="Dataset">
               <button type="button" data-dataset="brands" class="active">Brands</button>
               <button type="button" data-dataset="keywords">Keywords</button>
               <button type="button" data-dataset="allowlist">Allowlist</button>
@@ -131,12 +131,12 @@
             <button id="export-json-btn" type="button" class="btn-secondary">Export JSON</button>
             <button id="export-csv-btn" type="button" class="btn-secondary">Export CSV</button>
           </div>
-          <div id="historical-search-bar" class="historical-search-bar" aria-label="Historical search" hidden>
+          <div id="historical-search-bar" class="historical-search-bar" role="search" aria-label="Historical search" hidden>
             <span id="historical-search-label" role="status"></span>
             <button type="button" id="historical-search-more-btn" class="btn-secondary btn-sm" hidden>Load more</button>
             <button type="button" id="historical-search-exit-btn" class="btn-secondary btn-sm">Back to live feed</button>
           </div>
-          <div id="saved-views-bar" class="saved-views-bar" aria-label="Saved views">
+          <div id="saved-views-bar" class="saved-views-bar" role="group" aria-label="Saved views">
             <span class="saved-views-label">Views:</span>
             <div id="saved-views-list" class="saved-views-list"></div>
             <button id="save-view-btn" type="button" class="btn-secondary btn-sm">Save view</button>
@@ -173,7 +173,7 @@
         </section>
       </section>
 
-      <dialog id="finding-dialog" class="triage-dialog" aria-labelledby="finding-dialog-title">
+      <dialog id="finding-dialog" class="triage-dialog" aria-labelledby="finding-dialog-title" aria-label="Finding details">
         <div class="dialog-content" id="dialog-body"></div>
       </dialog>
 

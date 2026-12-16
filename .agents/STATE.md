@@ -77,6 +77,13 @@
   fixed by darkening light --muted to #5b6965 (4.89:1; dark mode passed
   already). Axe green; all 11 workbench browser suites + intel UI green on
   the final tree. `test:unit` exit 0.
+- 2026-12-16 HTML validation (html-validate, owner-lifted no-browser
+  constraint): index.html had 10 errors, all pre-existing (HEAD had 11).
+  Fixed 5 real ones (DOCTYPE case, aria-label misuse x4 via role=group/
+  search + dialog aria-label fallback); 4 prefer-native-element notices
+  remain deliberately (summary cards are a fully keyboard-accessible ARIA
+  button pattern; native conversion would restructure card content).
+  Axe + workbench views re-run green after the edits.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
