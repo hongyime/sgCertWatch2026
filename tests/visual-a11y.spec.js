@@ -29,5 +29,7 @@ test("dashboard has no serious/critical a11y violations", async ({ page }) => {
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     const blocking = violations.filter(v => v.impact === "serious" || v.impact === "critical");
     expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+    // Visual regression snapshot (fixture serves a stable empty feed).
+    await expect(page).toHaveScreenshot("dashboard.png", { fullPage: true, maxDiffPixelRatio: 0.02 });
   } finally { await new Promise(r => server.close(r)); }
 });

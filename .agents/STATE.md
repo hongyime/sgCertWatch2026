@@ -89,6 +89,10 @@
   set from local .env, rerun 49940794254 green, snapshot 898263c
   (10,527 findings). Vercel deployments were all Ready throughout -
   the failure emails were this workflow, not a deploy.
+- 2026-12-17 validator/visual follow-ups done: summary cards are now
+  native buttons (ARIA pattern dropped), html-validate fully clean;
+  visual-regression baseline restored and stable. Next unattended
+  data-sync (06:23Z) not observable from that session - rerun proof only.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
