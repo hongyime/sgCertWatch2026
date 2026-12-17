@@ -84,6 +84,11 @@
   remain deliberately (summary cards are a fully keyboard-accessible ARIA
   button pattern; native conversion would restructure card content).
   Axe + workbench views re-run green after the edits.
+- 2026-12-17 snapshot-sync failure fixed: data-sync.yml had never
+  succeeded (4/4 failed) because secret SUPABASE_ANON_KEY was missing;
+  set from local .env, rerun 49940794254 green, snapshot 898263c
+  (10,527 findings). Vercel deployments were all Ready throughout -
+  the failure emails were this workflow, not a deploy.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
