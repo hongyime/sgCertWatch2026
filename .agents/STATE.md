@@ -98,6 +98,10 @@
   order) + evidence capacity rejecting exactly 5000 rows; loop now probes
   offset 5000, tests updated with the exactly-5000 case. test:intel and
   test:reliability exit 0 locally.
+- 2026-12-17 lease-test CI failure fixed too: bare CI postgres has no
+  Supabase roles/schema; test_run_lock_postgres now creates the roles
+  (service_role BYPASSRLS) and applies schema.sql only if ingest_state
+  is missing. Verified on a fresh postgres:16-alpine container.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no

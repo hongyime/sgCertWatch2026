@@ -85,6 +85,14 @@ async function blockedLeaseCall(name, { expire = true } = {}) {
 }
 
 try {
+  await pool.query(`do $$ begin
+    if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
+    if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+    if not exists (select from pg_roles where rolname = 'service_role') then create role service_role bypassrls; end if;
+  end $$;`);
+  if (!(await pool.query("select to_regclass('public.ingest_state') as t")).rows[0].t) {
+    await pool.query(await readFile(new URL("../supabase/schema.sql", import.meta.url), "utf8"));
+  }
   await pool.query(await readFile(new URL("../supabase/run-locks.sql", import.meta.url), "utf8"));
   await pool.query("grant select, insert, update on public.ingest_state to service_role");
   await pool.query(`begin; ${await readFile(new URL("./test_run_lock.sql", import.meta.url), "utf8")} rollback;`);
