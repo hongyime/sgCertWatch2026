@@ -155,8 +155,9 @@ test("default findings preserve recency, base scores and exact-host evidence bou
   assert.equal(result.get("expired").intel_hit_count, 0);
   assert.equal(result.get("wildcard").intel_hit_count, 0);
   assert.deepEqual(rows, original);
-  assert.equal(calls[0].url.searchParams.get("order"), "observed_at.desc");
-  assert.equal(calls[0].url.searchParams.get("score"), null);
+  const findingsCall = calls.find((call) => call.url.pathname.endsWith("/findings"));
+  assert.equal(findingsCall.url.searchParams.get("order"), "observed_at.desc");
+  assert.equal(findingsCall.url.searchParams.get("score"), null);
   assert.ok(calls.every((call) => call.headers.apikey === "test-anon"));
 });
 
@@ -203,10 +204,18 @@ test("evidence history is paged so a strong verdict after 1000 rows is included"
 });
 
 test("evidence capacity stops at five pages instead of silently returning incomplete rankings", async (t) => {
-  const calls = mockDatabase(t, { evidence: Array.from({ length: 5000 }, (_, i) =>
+  const calls = mockDatabase(t, { evidence: Array.from({ length: 6001 }, (_, i) =>
     evidence("bounded.example.com", { id: String(i) })) });
   await assert.rejects(storage.listFindings(1, { view: "watch" }), /exceeds the public query capacity/);
   assert.equal(calls.length, 6);
+});
+
+test("evidence at exactly the five-page capacity is returned, not rejected", async (t) => {
+  const calls = mockDatabase(t, { evidence: Array.from({ length: 5000 }, (_, i) =>
+    evidence("bounded.example.com", { id: String(i) })) });
+  const rows = await storage.listFindings(1, { view: "watch" });
+  assert.ok(rows, "exactly 5000 active evidence rows must not be treated as overflow");
+  assert.equal(calls.filter((call) => call.url.pathname.endsWith("/intel_evidence")).length, 6);
 });
 
 function ctState(checkedAt = at()) {

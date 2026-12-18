@@ -93,6 +93,11 @@
   native buttons (ARIA pattern dropped), html-validate fully clean;
   visual-regression baseline restored and stable. Next unattended
   data-sync (06:23Z) not observable from that session - rerun proof only.
+- 2026-12-17 Data Validation failure triaged (pre-existing since ~Dec 14,
+  not the UI commits): stale test_intel_storage assertions (pre-T3 call
+  order) + evidence capacity rejecting exactly 5000 rows; loop now probes
+  offset 5000, tests updated with the exactly-5000 case. test:intel and
+  test:reliability exit 0 locally.
 - T4 `scheduler/deploy.sh` (tests -> dry-run -> deploy -> optional smoke).
   T5 `scripts/mine-seed-candidates.mjs` + weekly `auto-seeds.yml`
   (additive-only, SG-only, validate+eval+unit gates; live dry-run: no
