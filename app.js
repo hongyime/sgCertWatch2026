@@ -138,15 +138,22 @@ async function enhanceDetailPanel(finding, container) {
       { buildTimeline, renderTimeline },
       { renderRelated },
       { explainImpersonation, renderImpersonation },
+      { renderRegistryLoading, renderRegistryHistory, renderRegistryFailure },
     ] = await Promise.all([
       import('./lib/ui/evidence-timeline.js'),
       import('./lib/ui/related-findings.js'),
       import('./lib/ui/impersonation.js'),
+      import('./lib/ui/registry-history.js'),
     ]);
 
     if (!container.isConnected) return;
 
     let extraHtml = '';
+    extraHtml += `<section class="dialog-section" aria-labelledby="registry-hd">
+      <h3 id="registry-hd">Registry History</h3>
+      <div data-registry-history aria-live="polite">${renderRegistryLoading()}</div>
+    </section>`;
+
 
     // Impersonation explanation (only if brand signals present and data loaded)
     if (state.data && (finding.signals || []).some((s) => s.type?.startsWith('brand'))) {
@@ -195,6 +202,21 @@ async function enhanceDetailPanel(finding, container) {
     extra.className = 'dialog-extra-sections';
     extra.innerHTML = extraHtml;
     container.appendChild(extra);
+    const registryTarget = extra.querySelector("[data-registry-history]");
+    if (registryTarget && finding.registrable) {
+      void (async () => {
+        try {
+          const response = await fetch(`/api/domain-history?domain=${encodeURIComponent(finding.registrable)}`);
+          const history = response.ok ? await response.json() : null;
+          if (!registryTarget.isConnected) return;
+          registryTarget.innerHTML = response.ok && history
+            ? renderRegistryHistory(history, escapeHtml, formatTime)
+            : renderRegistryFailure(response.status);
+        } catch {
+          if (registryTarget.isConnected) registryTarget.innerHTML = renderRegistryFailure(0);
+        }
+      })();
+    }
     if (reviewerSession?.currentToken()) {
       void loadReviewPanel(finding, container);
     }

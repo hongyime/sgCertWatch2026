@@ -34,6 +34,7 @@ const ALLOWLIST = new Set([
   // lib/ui modules dynamically imported by app.js
   "lib/ui/findings-list.js",
   "lib/ui/finding-details.js",
+  "lib/ui/registry-history.js",
   "lib/ui/report.js",
   "lib/ui/saved-views.js",
   "lib/ui/evidence-timeline.js",
@@ -238,6 +239,22 @@ export function start() {
 
     if (pathname === "/api/source-status") {
       writeJson(res, 200, SOURCE_STATUS_FIXTURE);
+      return;
+    }
+    if (pathname === "/api/domain-history") {
+      const domain = parsed.searchParams.get("domain");
+      if (!domain) {
+        writeJson(res, 400, { error: "invalid_domain" });
+        return;
+      }
+      writeJson(res, 200, {
+        domain,
+        source: "rdap.org",
+        events: [{ kind: "registration", at: "2025-01-02T00:00:00.000Z" }],
+        registrar: "Fixture Registrar",
+        status: ["active"],
+        fetched_at: "2026-12-19T00:00:00.000Z",
+      });
       return;
     }
 

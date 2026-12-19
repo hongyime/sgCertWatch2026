@@ -1,4 +1,8 @@
 # Current state — 28 September 2026
+## Phase 1 RDAP case-file foundation — 2026-12-19
+- Added a fixed-host public RDAP lookup in the finding detail view; no project storage, credentials, or scoring changed.
+- Verified focused handler/contract tests, npm run test:unit, and workbench layout browser tests.
+- Next: inspect deployment before Phase 2 relationship-map work.
 
 ## Full-send plan implementation — 2026-12-15 (ingest/intel PAUSED for surgery)
 
