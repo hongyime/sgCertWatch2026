@@ -19,10 +19,11 @@
   `dbs.com.sg` all 200 with registration events (note: bare `gov.sg` is a
   public suffix, so 400 there is correct PSL semantics); new suites 10/10;
   `npm run test:unit` exit 0; workbench related+layout browser suites 8/8.
-- Blocked by the resume limits (no deploy / touch production): commit is
-  local on L390 `main` only. Push to `origin/main` to deploy, then re-verify
-  `/api/domain-history` live from Vercel (function egress UA behaviour may
-  still differ from L390).
+- Deployed same day at owner direction (full send): rebased over scheduled
+  snapshot commits, pushed as `e9fcd90` to `origin/main`. Live verified:
+  `/api/domain-history?domain=example.com` 200 on both
+  `sgcertwatch.hong-yi.me` and `sgcertwatch.vercel.app` with registration
+  events; homepage and `/api/findings` 200. Vercel egress accepts the UA fix.
 
 ## Phase 1 RDAP case-file foundation — 2026-12-19
 - Added a fixed-host public RDAP lookup in the finding detail view; no project storage, credentials, or scoring changed.
