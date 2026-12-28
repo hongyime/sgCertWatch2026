@@ -1,4 +1,29 @@
 # Current state — 28 September 2026
+## Resume — RDAP fix + relationship map (2026-12-28)
+- Fixed live RDAP defect: rdap.org returns 403 to the Node default fetch UA
+  (probed on L390: no-UA 403 HTML, descriptive UA 200 JSON; Accept header was
+  not the variable). `api/domain-history.js` now sends
+  `User-Agent: sgcertwatch/0.1 (public-registry-lookup)`, timeout 5s -> 8s
+  (function maxDuration is 10s). OpenAPI entry dropped: not in the original
+  plan (traced in the 2026-12-20 codex session); no test expectation added.
+- Phase 2 relationship map implemented in the case-file detail view:
+  `renderRelationshipMap` in `lib/ui/related-findings.js` (deterministic SVG
+  ellipse, centre = target registrable, satellites capped at 12 from the
+  loaded set, edges for exact-cert / same-registrable / shared-brand), wired
+  in `app.js` before the related list, styles in `styles.css`. Pure render,
+  no new deps, migrations or storage; text list kept as the alternative.
+- Real handler tests replaced the 1-line placeholder
+  `scripts/test_domain_history.mjs` (UA regression, 404/429/502/400/405) plus
+  new `scripts/test_relationship_map.mjs`; both wired into `test:unit`.
+- Verified on L390: live handler `example.com`, `google.com.sg`,
+  `dbs.com.sg` all 200 with registration events (note: bare `gov.sg` is a
+  public suffix, so 400 there is correct PSL semantics); new suites 10/10;
+  `npm run test:unit` exit 0; workbench related+layout browser suites 8/8.
+- Blocked by the resume limits (no deploy / touch production): commit is
+  local on L390 `main` only. Push to `origin/main` to deploy, then re-verify
+  `/api/domain-history` live from Vercel (function egress UA behaviour may
+  still differ from L390).
+
 ## Phase 1 RDAP case-file foundation — 2026-12-19
 - Added a fixed-host public RDAP lookup in the finding detail view; no project storage, credentials, or scoring changed.
 - Verified focused handler/contract tests, npm run test:unit, and workbench layout browser tests.

@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import { normaliseName, registrableDomain } from "../lib/domain/registrable.js";
 
 const RDAP_BASE = "https://rdap.org/domain/";
-const RDAP_TIMEOUT_MS = 5000;
+const RDAP_TIMEOUT_MS = 8000;
 const EVENT_KINDS = new Map([
   ["registration", "registration"],
   ["last changed", "last_changed"],
@@ -88,7 +88,7 @@ export default async function handler(request, response) {
   let upstream;
   try {
     upstream = await fetch(`${RDAP_BASE}${encodeURIComponent(domain)}`, {
-      headers: { Accept: "application/rdap+json, application/json" },
+      headers: { Accept: "application/rdap+json, application/json", "User-Agent": "sgcertwatch/0.1 (public-registry-lookup)" }, // rdap.org 403s the Node default UA; descriptive UA required (probed 2026-12-28)
       signal: AbortSignal.timeout(RDAP_TIMEOUT_MS),
     });
   } catch {

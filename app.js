@@ -136,7 +136,7 @@ async function enhanceDetailPanel(finding, container) {
   try {
     const [
       { buildTimeline, renderTimeline },
-      { renderRelated },
+      { renderRelated, renderRelationshipMap },
       { explainImpersonation, renderImpersonation },
       { renderRegistryLoading, renderRegistryHistory, renderRegistryFailure },
     ] = await Promise.all([
@@ -176,6 +176,15 @@ async function enhanceDetailPanel(finding, container) {
       <h3 id="timeline-hd">Evidence Timeline</h3>
       ${renderTimeline(events, true)}
     </section>`;
+
+    // Relationship map (visual supplement to the related list below; loaded set only)
+    const relationshipMap = renderRelationshipMap(finding, state.findings, escapeHtml);
+    if (relationshipMap) {
+      extraHtml += `<section class="dialog-section" aria-labelledby="relmap-hd">
+      <h3 id="relmap-hd">Relationship Map (loaded)</h3>
+      ${relationshipMap}
+    </section>`;
+    }
 
     // Related findings in loaded set
     extraHtml += `<section class="dialog-section" aria-labelledby="related-hd">

@@ -209,6 +209,15 @@ tbody tr:hover { background:var(--surface-quiet); }
 .impersonation-explanation { margin:.4rem 0; font-size:.78rem; }
 .related-finding { padding:.55rem 0; border-bottom:1px solid var(--line); }
 .related-reasons { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.35rem; }
+.relationship-map { display:block; width:100%; height:auto; color:var(--ink); font-size:.68rem; }
+.relationship-map circle { fill:var(--surface); stroke:var(--line-strong); stroke-width:1.5; }
+.relationship-map .rm-center-node circle { fill:var(--accent-soft); stroke:var(--accent-strong); stroke-width:2; }
+.relationship-map .rm-edge { stroke:var(--line-strong); stroke-width:1.5; }
+.relationship-map .rm-edge-exact { stroke:var(--accent-strong); stroke-width:2.5; }
+.relationship-map .rm-edge-registrable { stroke:var(--info); }
+.relationship-map .rm-edge-brand { stroke:var(--warning); stroke-dasharray:5 3; }
+.relationship-map text { fill:var(--ink); font-weight:700; }
+.relationship-map .rm-score { fill:var(--muted); font-weight:600; }
 .site-footer { width:min(1440px,100%); margin:0 auto; padding:0 2rem 2rem; color:var(--muted); font-size:.74rem; }
 
 @media (min-width: 1024px) {
