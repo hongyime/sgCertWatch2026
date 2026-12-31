@@ -21,7 +21,7 @@ plan.html
 /blob-report/
 /stryker-tmp/
 
-# AI / editor dot directories (managed via sourcerepo)
+# AI / editor dot directories (managed via theprawnsource)
 .*
 !.github/
 !.agents/
@@ -55,4 +55,5 @@ plan.html
 skills/
 skills-lock.json
 docs/
-# End AI / editor dot directories (managed via sourcerepo)
+# End AI / editor dot directories (managed via theprawnsource)
+lefthook-local.yml
