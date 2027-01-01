@@ -1,0 +1,7 @@
+# Verified non-secrets (2027-01-01 Wave 3 triage). Fingerprints only.
+823bee0a8cc6b387dde145a5e1638411b3fe81fe:scripts/test_auth.js:generic-api-key:5
+9b412705632ea759f0b89e4d42e2f842f95d0f35:scheduler/wrangler.jsonc:generic-api-key:24
+ab03e4febb8c82ad816897c8ac4b550ace2bdb5f:scripts/test_supabase.js:generic-api-key:13
+ab03e4febb8c82ad816897c8ac4b550ace2bdb5f:scripts/test_supabase.js:generic-api-key:4
+b3a04e38cc745c77986f5925edf74440c1efa8bb:scripts/test_ct_sources.js:generic-api-key:135
+d1ad23f2036dfce5dbb4e3c43b0a828688c89961:scripts/test_supabase.js:generic-api-key:81

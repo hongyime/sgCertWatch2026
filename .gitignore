@@ -57,3 +57,5 @@ skills-lock.json
 docs/
 # End AI / editor dot directories (managed via theprawnsource)
 lefthook-local.yml
+!.gitleaksignore
+!.gitleaks.toml

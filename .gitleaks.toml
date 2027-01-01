@@ -1,0 +1,8 @@
+title = "sgCertWatch2026 allowlist"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "CT corpus fixtures"
+paths = ['''fixtures/corpus/''']
